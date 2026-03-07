@@ -144,12 +144,12 @@ export function useSaveReport() {
 
     if (!existingCase) return;
 
-    await supabase.from("reports").insert({
+    await supabase.from("reports").insert([{
       case_id: existingCase.id,
       user_id: user.id,
       report_type: reportType,
       title,
-      metadata: metadata || {},
-    });
+      metadata: (metadata || {}) as any,
+    }]);
   }, [user]);
 }

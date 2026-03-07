@@ -597,9 +597,9 @@ export default function ViewerPage() {
 
               {/* Split pane controls */}
               <div className="absolute top-2 right-2 z-20 flex items-center gap-1">
-                <button onClick={() => setSplitZoom(Math.max(25, splitZoom - 25))} className="rounded p-0.5 bg-[hsl(var(--viewer-panel))]/80 text-[hsl(var(--viewer-fg))]/40 hover:text-[hsl(var(--viewer-fg))] transition-colors"><ZoomOut className="h-3 w-3" /></button>
+                <button onClick={() => handleSplitZoomSync(Math.max(25, splitZoom - 25))} className="rounded p-0.5 bg-[hsl(var(--viewer-panel))]/80 text-[hsl(var(--viewer-fg))]/40 hover:text-[hsl(var(--viewer-fg))] transition-colors"><ZoomOut className="h-3 w-3" /></button>
                 <span className="text-[9px] font-mono text-[hsl(var(--viewer-fg))]/50 w-8 text-center">{splitZoom}%</span>
-                <button onClick={() => setSplitZoom(Math.min(400, splitZoom + 25))} className="rounded p-0.5 bg-[hsl(var(--viewer-panel))]/80 text-[hsl(var(--viewer-fg))]/40 hover:text-[hsl(var(--viewer-fg))] transition-colors"><ZoomIn className="h-3 w-3" /></button>
+                <button onClick={() => handleSplitZoomSync(Math.min(400, splitZoom + 25))} className="rounded p-0.5 bg-[hsl(var(--viewer-panel))]/80 text-[hsl(var(--viewer-fg))]/40 hover:text-[hsl(var(--viewer-fg))] transition-colors"><ZoomIn className="h-3 w-3" /></button>
               </div>
 
               {/* Drag overlay */}

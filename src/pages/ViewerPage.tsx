@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { parseDicomFile, dicomToImageDataUrl, type DicomMetadata } from "@/lib/dicom-utils";
+import { WindowLevelControls } from "@/components/viewer/WindowLevelControls";
+import dicomParser from "dicom-parser";
 
 type Tool = "select" | "point" | "line" | "angle" | "text" | "pan" | "circle" | "rect" | "arrow" | "freehand" | "eraser" | "measure";
 

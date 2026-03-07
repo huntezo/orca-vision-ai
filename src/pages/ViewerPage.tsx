@@ -6,7 +6,7 @@ import {
   Circle, Square, Triangle, ArrowUpRight, PenTool, Eraser,
   Image as ImageIcon, ChevronLeft, ChevronRight, Brain, CheckCircle,
   AlertTriangle, Eye, EyeOff, Layers, Grid3X3, Info, Palette,
-  FileText, Printer, Share2, Settings, Clock, Columns, X, Link2, Unlink2
+  FileText, Printer, Share2, Settings, Clock, Columns, X, Link2, Unlink2, Keyboard
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -370,7 +370,11 @@ export default function ViewerPage() {
             else handleUndo();
           }
           break;
+        case "?":
+          setShowShortcuts((v) => !v);
+          break;
         case "Escape":
+          setShowShortcuts(false);
           setTool("select");
           break;
         default:

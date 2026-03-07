@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => ({
     },
   },
   optimizeDeps: {
-    // Avoid stale prebundled cache issues for R3F/Three in preview
-    exclude: ["@react-three/fiber", "@react-three/drei", "three"],
+    include: ["@react-three/fiber", "@react-three/drei", "three", "react-reconciler/constants"],
+    force: true,
   },
 }));

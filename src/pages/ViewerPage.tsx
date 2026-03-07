@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { parseDicomFile, dicomToImageDataUrl, type DicomMetadata } from "@/lib/dicom-utils";
+import { WindowLevelControls } from "@/components/viewer/WindowLevelControls";
+import dicomParser from "dicom-parser";
 
 type Tool = "select" | "point" | "line" | "angle" | "text" | "pan" | "circle" | "rect" | "arrow" | "freehand" | "eraser" | "measure";
 
@@ -135,6 +137,11 @@ export default function ViewerPage() {
   const [activePane, setActivePane] = useState<"left" | "right">("left");
   const [syncPanes, setSyncPanes] = useState(true);
   const [dicomMetadata, setDicomMetadata] = useState<DicomMetadata | null>(null);
+  const [dicomDataSet, setDicomDataSet] = useState<dicomParser.DataSet | null>(null);
+  const [dicomWC, setDicomWC] = useState(0);
+  const [dicomWW, setDicomWW] = useState(0);
+  const [defaultDicomWC, setDefaultDicomWC] = useState(0);
+  const [defaultDicomWW, setDefaultDicomWW] = useState(0);
 
   const handleZoom = useCallback((newZoom: number) => {
     setZoom(newZoom);
@@ -239,6 +246,14 @@ export default function ViewerPage() {
           const { metadata, dataSet } = parseDicomFile(arrayBuffer);
           const dataUrl = dicomToImageDataUrl(dataSet, metadata);
           setDicomMetadata(metadata);
+          setDicomDataSet(dataSet);
+          // Store default WC/WW from file (or auto-calculated)
+          const initialWC = metadata.windowCenter || 0;
+          const initialWW = metadata.windowWidth || 0;
+          setDicomWC(initialWC);
+          setDicomWW(initialWW);
+          setDefaultDicomWC(initialWC);
+          setDefaultDicomWW(initialWW);
           const img = new window.Image();
           img.onload = () => {
             const maxW = 800, maxH = 650;
@@ -303,6 +318,21 @@ export default function ViewerPage() {
     if (file) loadImageFile(file);
   }, [loadImageFile]);
 
+  const handleWindowLevelChange = useCallback((wc: number, ww: number) => {
+    if (!dicomDataSet || !dicomMetadata) return;
+    setDicomWC(wc);
+    setDicomWW(ww);
+    try {
+      const dataUrl = dicomToImageDataUrl(dicomDataSet, dicomMetadata, wc || undefined, ww || undefined);
+      const img = new window.Image();
+      img.onload = () => {
+        setImageSrc(dataUrl);
+      };
+      img.src = dataUrl;
+    } catch (err) {
+      console.error("Failed to re-render DICOM with new W/L:", err);
+    }
+  }, [dicomDataSet, dicomMetadata]);
 
   const toolGroups = [
     {
@@ -488,6 +518,15 @@ export default function ViewerPage() {
           <input type="range" min={0} max={200} value={brightness} onChange={(e) => handleBrightness(Number(e.target.value))} className="w-16 h-0.5 accent-[hsl(var(--viewer-accent))]" />
           <Contrast className="h-3 w-3 text-[hsl(var(--viewer-fg))]/40 ml-2" />
           <input type="range" min={0} max={200} value={contrast} onChange={(e) => handleContrast(Number(e.target.value))} className="w-16 h-0.5 accent-[hsl(var(--viewer-accent))]" />
+          {/* DICOM Window/Level presets */}
+          <WindowLevelControls
+            windowCenter={dicomWC}
+            windowWidth={dicomWW}
+            defaultWC={defaultDicomWC}
+            defaultWW={defaultDicomWW}
+            onWindowChange={handleWindowLevelChange}
+            isDicom={!!dicomDataSet}
+          />
           <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
           {/* Toggle overlays */}
           <button onClick={() => setShowLandmarks(!showLandmarks)} className={cn("rounded p-1 transition-colors", showLandmarks ? "text-[hsl(var(--viewer-accent))]" : "text-[hsl(var(--viewer-fg))]/30")} title="Landmarks">

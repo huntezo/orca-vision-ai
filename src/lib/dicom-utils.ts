@@ -144,8 +144,10 @@ export function parseDicomFile(arrayBuffer: ArrayBuffer): { metadata: DicomMetad
   return { metadata, dataSet };
 }
 
-export function dicomToImageDataUrl(dataSet: dicomParser.DataSet, metadata: DicomMetadata): string {
-  const { rows, columns, bitsAllocated, windowCenter, windowWidth, rescaleSlope, rescaleIntercept, photometricInterpretation, samplesPerPixel } = metadata;
+export function dicomToImageDataUrl(dataSet: dicomParser.DataSet, metadata: DicomMetadata, customWC?: number, customWW?: number): string {
+  const { rows, columns, bitsAllocated, rescaleSlope, rescaleIntercept, photometricInterpretation, samplesPerPixel } = metadata;
+  const windowCenter = customWC ?? metadata.windowCenter;
+  const windowWidth = customWW ?? metadata.windowWidth;
 
   if (!rows || !columns) throw new Error("Missing image dimensions in DICOM");
 

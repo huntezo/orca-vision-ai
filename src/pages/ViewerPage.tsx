@@ -344,9 +344,9 @@ export default function ViewerPage() {
           <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
           {/* Window / Level */}
           <Sun className="h-3 w-3 text-[hsl(var(--viewer-fg))]/40" />
-          <input type="range" min={0} max={200} value={brightness} onChange={(e) => setBrightness(Number(e.target.value))} className="w-16 h-0.5 accent-[hsl(var(--viewer-accent))]" />
+          <input type="range" min={0} max={200} value={brightness} onChange={(e) => handleBrightness(Number(e.target.value))} className="w-16 h-0.5 accent-[hsl(var(--viewer-accent))]" />
           <Contrast className="h-3 w-3 text-[hsl(var(--viewer-fg))]/40 ml-2" />
-          <input type="range" min={0} max={200} value={contrast} onChange={(e) => setContrast(Number(e.target.value))} className="w-16 h-0.5 accent-[hsl(var(--viewer-accent))]" />
+          <input type="range" min={0} max={200} value={contrast} onChange={(e) => handleContrast(Number(e.target.value))} className="w-16 h-0.5 accent-[hsl(var(--viewer-accent))]" />
           <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
           {/* Toggle overlays */}
           <button onClick={() => setShowLandmarks(!showLandmarks)} className={cn("rounded p-1 transition-colors", showLandmarks ? "text-[hsl(var(--viewer-accent))]" : "text-[hsl(var(--viewer-fg))]/30")} title="Landmarks">

@@ -137,6 +137,11 @@ export default function ViewerPage() {
   const [activePane, setActivePane] = useState<"left" | "right">("left");
   const [syncPanes, setSyncPanes] = useState(true);
   const [dicomMetadata, setDicomMetadata] = useState<DicomMetadata | null>(null);
+  const [dicomDataSet, setDicomDataSet] = useState<dicomParser.DataSet | null>(null);
+  const [dicomWC, setDicomWC] = useState(0);
+  const [dicomWW, setDicomWW] = useState(0);
+  const [defaultDicomWC, setDefaultDicomWC] = useState(0);
+  const [defaultDicomWW, setDefaultDicomWW] = useState(0);
 
   const handleZoom = useCallback((newZoom: number) => {
     setZoom(newZoom);

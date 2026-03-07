@@ -131,6 +131,37 @@ export default function ViewerPage() {
   const [splitContrast, setSplitContrast] = useState(100);
   const [splitIsDragging, setSplitIsDragging] = useState(false);
   const [activePane, setActivePane] = useState<"left" | "right">("left");
+  const [syncPanes, setSyncPanes] = useState(true);
+
+  const handleZoom = useCallback((newZoom: number) => {
+    setZoom(newZoom);
+    if (splitView && syncPanes) setSplitZoom(newZoom);
+  }, [splitView, syncPanes]);
+
+  const handleSplitZoomSync = useCallback((newZoom: number) => {
+    setSplitZoom(newZoom);
+    if (splitView && syncPanes) setZoom(newZoom);
+  }, [splitView, syncPanes]);
+
+  const handleBrightness = useCallback((val: number) => {
+    setBrightness(val);
+    if (splitView && syncPanes) setSplitBrightness(val);
+  }, [splitView, syncPanes]);
+
+  const handleContrast = useCallback((val: number) => {
+    setContrast(val);
+    if (splitView && syncPanes) setSplitContrast(val);
+  }, [splitView, syncPanes]);
+
+  const handleSplitBrightness = useCallback((val: number) => {
+    setSplitBrightness(val);
+    if (splitView && syncPanes) setBrightness(val);
+  }, [splitView, syncPanes]);
+
+  const handleSplitContrast = useCallback((val: number) => {
+    setSplitContrast(val);
+    if (splitView && syncPanes) setContrast(val);
+  }, [splitView, syncPanes]);
 
   const loadSplitImageFile = useCallback((file: File) => {
     if (!file.type.startsWith("image/")) return;

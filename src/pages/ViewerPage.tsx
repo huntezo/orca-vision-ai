@@ -971,28 +971,77 @@ export default function ViewerPage() {
 
             {/* INFO PANEL */}
             {rightPanel === "info" && (
-              <div className="p-3 space-y-3">
-                <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">Patient Info</span>
-                <div className="space-y-2">
-                  {Object.entries(patientInfo).map(([key, value]) => (
-                    <div key={key} className="flex justify-between text-[10px]">
-                      <span className="text-[hsl(var(--viewer-fg))]/40 capitalize">{key.replace(/([A-Z])/g, " $1")}</span>
-                      <span className="text-[hsl(var(--viewer-fg))] font-medium">{value}</span>
+              <div className="p-3 space-y-3 overflow-y-auto max-h-full">
+                {dicomMetadata ? (
+                  <>
+                    <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">DICOM Patient Info</span>
+                    <div className="space-y-1.5">
+                      {[
+                        ["Patient", dicomMetadata.patientName || "—"],
+                        ["Patient ID", dicomMetadata.patientId || "—"],
+                        ["Study Date", dicomMetadata.studyDate || "—"],
+                        ["Study", dicomMetadata.studyDescription || "—"],
+                        ["Series", dicomMetadata.seriesDescription || "—"],
+                        ["Modality", dicomMetadata.modality || "—"],
+                        ["Institution", dicomMetadata.institution || "—"],
+                      ].map(([label, value]) => (
+                        <div key={label} className="flex justify-between text-[10px]">
+                          <span className="text-[hsl(var(--viewer-fg))]/40">{label}</span>
+                          <span className="text-[hsl(var(--viewer-fg))] font-medium max-w-[60%] text-right truncate">{value}</span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-                <div className="border-t border-[hsl(var(--viewer-border))] pt-3">
-                  <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">DICOM Tags</span>
-                  <div className="mt-1.5 space-y-1 font-mono text-[9px]">
-                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0010,0010)</span><span className="text-[hsl(var(--viewer-fg))]/60">{patientInfo.name}</span></div>
-                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0010,0020)</span><span className="text-[hsl(var(--viewer-fg))]/60">{patientInfo.id}</span></div>
-                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0008,0060)</span><span className="text-[hsl(var(--viewer-fg))]/60">CR</span></div>
-                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0008,1030)</span><span className="text-[hsl(var(--viewer-fg))]/60">{patientInfo.study}</span></div>
-                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0028,0010)</span><span className="text-[hsl(var(--viewer-fg))]/60">2048</span></div>
-                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0028,0011)</span><span className="text-[hsl(var(--viewer-fg))]/60">1680</span></div>
-                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0028,0100)</span><span className="text-[hsl(var(--viewer-fg))]/60">16</span></div>
-                  </div>
-                </div>
+                    <div className="border-t border-[hsl(var(--viewer-border))] pt-3">
+                      <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">Image Properties</span>
+                      <div className="mt-1.5 space-y-1.5">
+                        {[
+                          ["Dimensions", `${dicomMetadata.columns} × ${dicomMetadata.rows}`],
+                          ["Bits Allocated", `${dicomMetadata.bitsAllocated}`],
+                          ["Bits Stored", `${dicomMetadata.bitsStored}`],
+                          ["Photometric", dicomMetadata.photometricInterpretation || "—"],
+                          ["Samples/Pixel", `${dicomMetadata.samplesPerPixel}`],
+                          ["Window Center", `${dicomMetadata.windowCenter}`],
+                          ["Window Width", `${dicomMetadata.windowWidth}`],
+                          ["Rescale Slope", `${dicomMetadata.rescaleSlope}`],
+                          ["Rescale Intercept", `${dicomMetadata.rescaleIntercept}`],
+                        ].map(([label, value]) => (
+                          <div key={label} className="flex justify-between text-[10px]">
+                            <span className="text-[hsl(var(--viewer-fg))]/40">{label}</span>
+                            <span className="text-[hsl(var(--viewer-fg))]/80 font-mono">{value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="border-t border-[hsl(var(--viewer-border))] pt-3">
+                      <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">All DICOM Tags ({dicomMetadata.allTags.length})</span>
+                      <div className="mt-1.5 space-y-1 font-mono text-[9px] max-h-64 overflow-y-auto">
+                        {dicomMetadata.allTags.map((t) => (
+                          <div key={t.tag} className="flex gap-2 items-start">
+                            <span className="text-[hsl(var(--viewer-accent))]/50 shrink-0">{t.tag}</span>
+                            <span className="text-[hsl(var(--viewer-fg))]/30 shrink-0 hidden xl:inline">{t.name !== t.tag ? t.name : ""}</span>
+                            <span className="text-[hsl(var(--viewer-fg))]/60 ml-auto text-right truncate max-w-[50%]">{t.value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">Patient Info</span>
+                    <div className="space-y-2">
+                      {Object.entries(patientInfo).map(([key, value]) => (
+                        <div key={key} className="flex justify-between text-[10px]">
+                          <span className="text-[hsl(var(--viewer-fg))]/40 capitalize">{key.replace(/([A-Z])/g, " $1")}</span>
+                          <span className="text-[hsl(var(--viewer-fg))] font-medium">{value}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="border-t border-[hsl(var(--viewer-border))] pt-3">
+                      <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">DICOM Tags</span>
+                      <p className="mt-2 text-[10px] text-[hsl(var(--viewer-fg))]/40 italic">Load a .dcm file to see parsed DICOM metadata</p>
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>

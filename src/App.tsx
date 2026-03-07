@@ -12,7 +12,8 @@ import PatientsPage from "./pages/PatientsPage";
 import AppointmentsPage from "./pages/AppointmentsPage";
 import ViewerPage from "./pages/ViewerPage";
 import AnalysisPage from "./pages/AnalysisPage";
-import ReportsPage from "./pages/ReportsPage";
+import AdvancedReportsPage from "./pages/AdvancedReportsPage";
+import CaseWorkspacePage from "./pages/CaseWorkspacePage";
 import { lazy, Suspense } from "react";
 const Visualization3DPage = lazy(() => import("./pages/Visualization3DPage"));
 import AIProvidersPage from "./pages/AIProvidersPage";
@@ -21,6 +22,7 @@ import UsersPage from "./pages/admin/UsersPage";
 import AnalyticsPage from "./pages/admin/AnalyticsPage";
 import EdgeNodesPage from "./pages/admin/EdgeNodesPage";
 import SystemPage from "./pages/admin/SystemPage";
+import AIMappingPage from "./pages/admin/AIMappingPage";
 import DatasetsPage from "./pages/research/DatasetsPage";
 import TrainingPage from "./pages/research/TrainingPage";
 import ModelsPage from "./pages/research/ModelsPage";
@@ -48,8 +50,18 @@ const App = () => (
             <Route path="appointments" element={<AppointmentsPage />} />
             <Route path="viewer" element={<ViewerPage />} />
             <Route path="analysis" element={<AnalysisPage />} />
-            <Route path="reports" element={<ReportsPage />} />
+            <Route path="reports" element={<AdvancedReportsPage />} />
             <Route path="3d" element={<Suspense fallback={<div className="p-6">Loading 3D viewer...</div>}><Visualization3DPage /></Suspense>} />
+            {/* Case Workspace */}
+            <Route path="cases/:id" element={<CaseWorkspacePage />} />
+            <Route path="cases/:id/records" element={<CaseWorkspacePage />} />
+            <Route path="cases/:id/timeline" element={<CaseWorkspacePage />} />
+            <Route path="cases/:id/occlusogram" element={<CaseWorkspacePage />} />
+            <Route path="cases/:id/soft-tissue" element={<CaseWorkspacePage />} />
+            <Route path="cases/:id/assessment" element={<CaseWorkspacePage />} />
+            <Route path="cases/:id/treatment" element={<CaseWorkspacePage />} />
+            <Route path="cases/:id/superimposition" element={<CaseWorkspacePage />} />
+            <Route path="cases/:id/timelapse" element={<CaseWorkspacePage />} />
           </Route>
 
           {/* Research */}
@@ -68,6 +80,7 @@ const App = () => (
             <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="edge-nodes" element={<EdgeNodesPage />} />
             <Route path="system" element={<SystemPage />} />
+            <Route path="ai-mapping" element={<AIMappingPage />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

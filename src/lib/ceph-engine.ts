@@ -145,7 +145,9 @@ export function generateDiagnosis(measurements: CephMeasurement[]): DiagnosticFi
   const findings: DiagnosticFinding[] = [];
   const getM = (id: string) => measurements.find(m => m.id === id);
 
-  // Skeletal classification
+  // ── SKELETAL ──
+
+  // Skeletal classification (ANB)
   const anb = getM("anb");
   if (anb) {
     if (anb.value >= 0 && anb.value <= 4) {
@@ -159,7 +161,7 @@ export function generateDiagnosis(measurements: CephMeasurement[]): DiagnosticFi
     }
   }
 
-  // Vertical pattern
+  // Vertical pattern (FMA)
   const fma = getM("fma");
   if (fma) {
     if (fma.value > 28) {
@@ -171,98 +173,336 @@ export function generateDiagnosis(measurements: CephMeasurement[]): DiagnosticFi
     }
   }
 
-  // Maxillary position
+  // Maxillary position (SNA)
   const sna = getM("sna");
   if (sna && sna.status !== "normal") {
     findings.push({ id: "max-pos", category: "skeletal", finding: sna.value > sna.normalMean ? "Maxillary protrusion" : "Maxillary retrusion", severity: sna.status, details: `SNA = ${sna.value}° (normal: ${sna.normalRange})`, relatedMeasurements: ["sna"] });
   }
 
-  // Mandibular position
+  // Mandibular position (SNB)
   const snb = getM("snb");
   if (snb && snb.status !== "normal") {
     findings.push({ id: "mand-pos", category: "skeletal", finding: snb.value > snb.normalMean ? "Mandibular protrusion" : "Mandibular retrusion", severity: snb.status, details: `SNB = ${snb.value}° (normal: ${snb.normalRange})`, relatedMeasurements: ["snb"] });
   }
 
-  // Dental findings
+  // Wits appraisal
+  const wits = getM("wits");
+  if (wits && wits.status !== "normal") {
+    findings.push({ id: "wits", category: "skeletal", finding: wits.value > wits.normalMean ? "Wits Class II discrepancy" : "Wits Class III discrepancy", severity: wits.status, details: `Wits appraisal = ${wits.value}mm (normal: ${wits.normalRange}). Confirms ${wits.value > 0 ? "Class II" : "Class III"} skeletal base relationship`, relatedMeasurements: ["wits"] });
+  }
+
+  // Bjork sum / growth type
+  const bjork = getM("bjork_sum");
+  if (bjork && bjork.status !== "normal") {
+    findings.push({ id: "bjork", category: "skeletal", finding: bjork.value > bjork.normalMean ? "Vertical growth tendency (Bjork)" : "Horizontal growth tendency (Bjork)", severity: bjork.status, details: `Bjork sum = ${bjork.value}° (normal: ${bjork.normalRange}). Indicates ${bjork.value > bjork.normalMean ? "clockwise" : "counterclockwise"} mandibular rotation tendency`, relatedMeasurements: ["bjork_sum"] });
+  }
+
+  // APDI
+  const apdi = getM("apdi");
+  if (apdi && apdi.status !== "normal") {
+    findings.push({ id: "apdi", category: "skeletal", finding: apdi.value > apdi.normalMean ? "Anteroposterior skeletal excess" : "Anteroposterior skeletal deficiency", severity: apdi.status, details: `APDI = ${apdi.value}° (normal: ${apdi.normalRange})`, relatedMeasurements: ["apdi"] });
+  }
+
+  // ODI
+  const odi = getM("odi");
+  if (odi && odi.status !== "normal") {
+    findings.push({ id: "odi", category: "skeletal", finding: odi.value > odi.normalMean ? "Deep bite tendency (ODI)" : "Open bite tendency (ODI)", severity: odi.status, details: `ODI = ${odi.value}° (normal: ${odi.normalRange}). ${odi.value > odi.normalMean ? "Increased overbite depth" : "Reduced overbite depth"}`, relatedMeasurements: ["odi"] });
+  }
+
+  // Combination Factor
+  const combo = getM("combination_factor");
+  if (combo && combo.status !== "normal") {
+    const extractionRisk = combo.value < combo.normalMean - combo.normalSD * 2;
+    findings.push({ id: "combo-factor", category: "skeletal", finding: extractionRisk ? "Extraction treatment likely indicated" : "Combination factor deviation", severity: combo.status, details: `Combination factor = ${combo.value}° (normal: ${combo.normalRange}). ${extractionRisk ? "Low combination factor suggests extraction may be necessary" : "Borderline — clinical judgment required"}`, relatedMeasurements: ["combination_factor", "apdi", "odi"] });
+  }
+
+  // A-point / Pog to N-perp
+  const aNperp = getM("a_to_nperp");
+  if (aNperp && aNperp.status !== "normal") {
+    findings.push({ id: "a-nperp", category: "skeletal", finding: aNperp.value > aNperp.normalMean ? "A point protrusive to N-perp" : "A point retrusive to N-perp", severity: aNperp.status, details: `A to N-perp = ${aNperp.value}mm (normal: ${aNperp.normalRange})`, relatedMeasurements: ["a_to_nperp"] });
+  }
+  const pogNperp = getM("pog_to_nperp");
+  if (pogNperp && pogNperp.status !== "normal") {
+    findings.push({ id: "pog-nperp", category: "skeletal", finding: pogNperp.value > pogNperp.normalMean ? "Pogonion protrusive" : "Pogonion retrusive", severity: pogNperp.status, details: `Pog to N-perp = ${pogNperp.value}mm (normal: ${pogNperp.normalRange})`, relatedMeasurements: ["pog_to_nperp"] });
+  }
+
+  // ── DENTAL ──
+
+  // Overjet
   const overjet = getM("overjet");
   if (overjet) {
     if (overjet.value > 4) {
-      findings.push({ id: "overjet", category: "dental", finding: "Increased overjet", severity: overjet.value > 7 ? "severe" : "moderate", details: `Overjet = ${overjet.value}mm`, relatedMeasurements: ["overjet"] });
+      findings.push({ id: "overjet", category: "dental", finding: "Increased overjet", severity: overjet.value > 7 ? "severe" : "moderate", details: `Overjet = ${overjet.value}mm. Suggests Class II incisor relationship or mandibular retrusion`, relatedMeasurements: ["overjet"] });
     } else if (overjet.value < 1) {
-      findings.push({ id: "overjet", category: "dental", finding: "Reduced/negative overjet", severity: "moderate", details: `Overjet = ${overjet.value}mm`, relatedMeasurements: ["overjet"] });
+      findings.push({ id: "overjet", category: "dental", finding: "Reduced/negative overjet", severity: overjet.value < 0 ? "severe" : "moderate", details: `Overjet = ${overjet.value}mm. ${overjet.value < 0 ? "Anterior crossbite present" : "Edge-to-edge incisor relationship"}`, relatedMeasurements: ["overjet"] });
     }
   }
 
+  // Overbite
   const overbite = getM("overbite");
   if (overbite) {
     if (overbite.value > 4) {
-      findings.push({ id: "overbite", category: "dental", finding: "Deep bite", severity: overbite.value > 6 ? "severe" : "moderate", details: `Overbite = ${overbite.value}mm`, relatedMeasurements: ["overbite"] });
+      findings.push({ id: "overbite", category: "dental", finding: "Deep bite", severity: overbite.value > 6 ? "severe" : "moderate", details: `Overbite = ${overbite.value}mm. May require intrusion mechanics`, relatedMeasurements: ["overbite"] });
     } else if (overbite.value < 0) {
-      findings.push({ id: "overbite", category: "dental", finding: "Anterior open bite", severity: "severe", details: `Overbite = ${overbite.value}mm`, relatedMeasurements: ["overbite"] });
+      findings.push({ id: "overbite", category: "dental", finding: "Anterior open bite", severity: overbite.value < -2 ? "severe" : "moderate", details: `Overbite = ${overbite.value}mm. Negative overbite requires vertical correction`, relatedMeasurements: ["overbite"] });
     }
   }
 
+  // IMPA
   const impa = getM("impa");
   if (impa && impa.status !== "normal") {
-    findings.push({ id: "l1-incl", category: "dental", finding: impa.value > impa.normalMean ? "Lower incisor proclination" : "Lower incisor retroclination", severity: impa.status, details: `IMPA = ${impa.value}° (normal: ${impa.normalRange})`, relatedMeasurements: ["impa"] });
+    findings.push({ id: "l1-incl", category: "dental", finding: impa.value > impa.normalMean ? "Lower incisor proclination" : "Lower incisor retroclination", severity: impa.status, details: `IMPA = ${impa.value}° (normal: ${impa.normalRange}). ${impa.value > impa.normalMean ? "Compensatory proclination or crowding-related" : "May indicate dentoalveolar compensation"}`, relatedMeasurements: ["impa"] });
   }
 
+  // Upper incisor inclination (U1 to SN)
+  const u1sn = getM("u1_sn");
+  if (u1sn && u1sn.status !== "normal") {
+    findings.push({ id: "u1-incl", category: "dental", finding: u1sn.value > u1sn.normalMean ? "Upper incisor proclination" : "Upper incisor retroclination", severity: u1sn.status, details: `U1 to SN = ${u1sn.value}° (normal: ${u1sn.normalRange})`, relatedMeasurements: ["u1_sn", "u1_fh"] });
+  }
+
+  // Interincisal angle
   const interincisal = getM("interincisal");
   if (interincisal && interincisal.status !== "normal") {
-    findings.push({ id: "interincisal", category: "dental", finding: interincisal.value < interincisal.normalMean ? "Bimaxillary incisor proclination" : "Upright incisors", severity: interincisal.status, details: `Interincisal angle = ${interincisal.value}°`, relatedMeasurements: ["interincisal"] });
+    findings.push({ id: "interincisal", category: "dental", finding: interincisal.value < interincisal.normalMean ? "Bimaxillary incisor proclination" : "Upright / retroclined incisors", severity: interincisal.status, details: `Interincisal angle = ${interincisal.value}° (normal: ${interincisal.normalRange}). ${interincisal.value < 120 ? "Significant proclination — evaluate crowding and profile" : ""}`, relatedMeasurements: ["interincisal"] });
   }
 
-  // Soft tissue
-  const ulE = getM("ul_eplane");
-  const llE = getM("ll_eplane");
-  if (ulE && ulE.status !== "normal") {
-    findings.push({ id: "ul-profile", category: "soft_tissue", finding: ulE.value > ulE.normalMean ? "Upper lip protrusion" : "Upper lip retrusion", severity: ulE.status, details: `Upper lip to E-plane = ${ulE.value}mm`, relatedMeasurements: ["ul_eplane"] });
+  // U1 to NA
+  const u1na = getM("u1_na_mm");
+  if (u1na && u1na.status !== "normal") {
+    findings.push({ id: "u1-na", category: "dental", finding: u1na.value > u1na.normalMean ? "Upper incisor protrusive to NA" : "Upper incisor retrusive to NA", severity: u1na.status, details: `U1 to NA = ${u1na.value}mm (normal: ${u1na.normalRange})`, relatedMeasurements: ["u1_na_mm", "u1_na_deg"] });
   }
+
+  // L1 to NB
+  const l1nb = getM("l1_nb_mm");
+  if (l1nb && l1nb.status !== "normal") {
+    findings.push({ id: "l1-nb", category: "dental", finding: l1nb.value > l1nb.normalMean ? "Lower incisor protrusive to NB" : "Lower incisor retrusive to NB", severity: l1nb.status, details: `L1 to NB = ${l1nb.value}mm (normal: ${l1nb.normalRange})`, relatedMeasurements: ["l1_nb_mm", "l1_nb_deg"] });
+  }
+
+  // Occlusal plane cant
+  const opCant = getM("op_cant");
+  if (opCant && opCant.status !== "normal") {
+    findings.push({ id: "op-cant", category: "dental", finding: opCant.value > opCant.normalMean ? "Steep occlusal plane" : "Flat occlusal plane", severity: opCant.status, details: `Cant of occlusal plane = ${opCant.value}° (normal: ${opCant.normalRange})`, relatedMeasurements: ["op_cant"] });
+  }
+
+  // ── SOFT TISSUE ──
+
+  const ulE = getM("ul_eplane");
+  if (ulE && ulE.status !== "normal") {
+    findings.push({ id: "ul-profile", category: "soft_tissue", finding: ulE.value > ulE.normalMean ? "Upper lip protrusion" : "Upper lip retrusion", severity: ulE.status, details: `Upper lip to E-plane = ${ulE.value}mm (normal: ${ulE.normalRange}). ${ulE.value > 0 ? "Lip fullness exceeds esthetic line" : "Lip behind esthetic line — may appear flat"}`, relatedMeasurements: ["ul_eplane"] });
+  }
+
+  const llE = getM("ll_eplane");
   if (llE && llE.status !== "normal") {
-    findings.push({ id: "ll-profile", category: "soft_tissue", finding: llE.value > llE.normalMean ? "Lower lip protrusion" : "Lower lip retrusion", severity: llE.status, details: `Lower lip to E-plane = ${llE.value}mm`, relatedMeasurements: ["ll_eplane"] });
+    findings.push({ id: "ll-profile", category: "soft_tissue", finding: llE.value > llE.normalMean ? "Lower lip protrusion" : "Lower lip retrusion", severity: llE.status, details: `Lower lip to E-plane = ${llE.value}mm (normal: ${llE.normalRange})`, relatedMeasurements: ["ll_eplane"] });
   }
 
   const nasolabial = getM("nasolabial");
   if (nasolabial && nasolabial.status !== "normal") {
-    findings.push({ id: "nasolabial", category: "soft_tissue", finding: nasolabial.value > nasolabial.normalMean ? "Obtuse nasolabial angle" : "Acute nasolabial angle", severity: nasolabial.status, details: `Nasolabial angle = ${nasolabial.value}°`, relatedMeasurements: ["nasolabial"] });
+    findings.push({ id: "nasolabial", category: "soft_tissue", finding: nasolabial.value > nasolabial.normalMean ? "Obtuse nasolabial angle" : "Acute nasolabial angle", severity: nasolabial.status, details: `Nasolabial angle = ${nasolabial.value}° (normal: ${nasolabial.normalRange}). ${nasolabial.value < 90 ? "Consider upper incisor position and lip support" : "May indicate upper incisor retroclination or lip laxity"}`, relatedMeasurements: ["nasolabial"] });
+  }
+
+  // Extraction index
+  const extIdx = getM("extraction_index");
+  if (extIdx && extIdx.status !== "normal") {
+    findings.push({ id: "ext-index", category: "soft_tissue", finding: extIdx.value > extIdx.normalMean ? "Extraction index favors extraction" : "Extraction index favors non-extraction", severity: extIdx.status, details: `Extraction index = ${extIdx.value} (normal: ${extIdx.normalRange})`, relatedMeasurements: ["extraction_index"] });
+  }
+
+  // ── FUNCTIONAL / COMPOSITE ──
+
+  // Composite skeletal-dental disharmony
+  if (anb && impa) {
+    const classII = anb.value > 4;
+    const proclined = impa.value > 95;
+    if (classII && proclined) {
+      findings.push({ id: "compensation", category: "functional", finding: "Dentoalveolar compensation for skeletal discrepancy", severity: "moderate", details: `Lower incisors proclined (IMPA ${impa.value}°) compensating for Class II skeletal base (ANB ${anb.value}°). Decompensation may be needed for orthognathic surgery`, relatedMeasurements: ["anb", "impa"] });
+    }
+  }
+
+  // Profile harmony assessment
+  if (ulE && llE && nasolabial) {
+    const bothRetruded = ulE.value < -6 && llE.value < -4;
+    const bothProtruded = ulE.value > -2 && llE.value > 0;
+    if (bothRetruded) {
+      findings.push({ id: "profile-flat", category: "functional", finding: "Flat facial profile", severity: "moderate", details: "Both lips retrusive to E-plane — profile appears concave. Consider non-extraction approach to maintain lip support", relatedMeasurements: ["ul_eplane", "ll_eplane", "nasolabial"] });
+    } else if (bothProtruded) {
+      findings.push({ id: "profile-convex", category: "functional", finding: "Convex / bimaxillary protrusive profile", severity: "moderate", details: "Both lips protrusive beyond E-plane. Extraction therapy may improve profile esthetics", relatedMeasurements: ["ul_eplane", "ll_eplane"] });
+    }
   }
 
   return findings;
 }
 
-// ─── Treatment Suggestions ───
+// ─── Treatment Suggestions Engine ───
 
 export function generateTreatmentSuggestions(findings: DiagnosticFinding[]): TreatmentSuggestion[] {
   const suggestions: TreatmentSuggestion[] = [];
   const findingMap = new Map(findings.map(f => [f.id, f]));
+  const has = (id: string) => findingMap.has(id);
+  const get = (id: string) => findingMap.get(id);
 
-  const skClass = findingMap.get("sk-class");
-  if (skClass && skClass.finding.includes("Class II")) {
-    suggestions.push({ id: "tx-classii", priority: "high", suggestion: "Consider functional appliance therapy or Class II corrector for mandibular advancement", rationale: "Skeletal Class II relationship detected with mandibular retrusion", relatedFindings: ["sk-class", "mand-pos"] });
-  }
-  if (skClass && skClass.finding.includes("Class III")) {
-    suggestions.push({ id: "tx-classiii", priority: "high", suggestion: "Evaluate for protraction facemask or surgical consultation", rationale: "Skeletal Class III relationship may require orthopedic or surgical intervention", relatedFindings: ["sk-class", "max-pos"] });
-  }
-
-  if (findingMap.get("overbite")?.finding.includes("Deep bite")) {
-    suggestions.push({ id: "tx-deepbite", priority: "medium", suggestion: "Intrusion mechanics or bite opening strategy indicated", rationale: "Deep bite requires vertical correction", relatedFindings: ["overbite"] });
-  }
-
-  if (findingMap.get("overjet")?.finding.includes("Increased")) {
-    suggestions.push({ id: "tx-overjet", priority: "medium", suggestion: "Retract upper incisors or advance mandible to reduce overjet", rationale: "Increased overjet requires sagittal correction", relatedFindings: ["overjet"] });
-  }
-
-  const vertPattern = findingMap.get("vert-pattern");
-  if (vertPattern && vertPattern.finding.includes("Hyperdivergent")) {
-    suggestions.push({ id: "tx-vert", priority: "medium", suggestion: "High-pull headgear or TADs for vertical control", rationale: "Hyperdivergent growth pattern requires vertical management", relatedFindings: ["vert-pattern"] });
+  // Skeletal Class II
+  if (get("sk-class")?.finding.includes("Class II")) {
+    const severe = get("sk-class")!.severity === "severe";
+    suggestions.push({
+      id: "tx-classii", priority: "high",
+      suggestion: severe
+        ? "Consider orthognathic surgery consultation for severe skeletal Class II. Alternatively: mandibular advancement with functional appliance if growth remains"
+        : "Functional appliance therapy (Twin Block / Herbst) for mandibular advancement, or Class II elastics with fixed appliances",
+      rationale: `Skeletal Class II relationship detected (${get("sk-class")!.details}). ${severe ? "Severity suggests camouflage treatment alone may not be sufficient" : "Growth modification may be effective if patient is growing"}`,
+      relatedFindings: ["sk-class", "mand-pos", "wits"],
+    });
   }
 
-  if (findingMap.get("ul-profile") || findingMap.get("ll-profile")) {
-    suggestions.push({ id: "tx-profile", priority: "low", suggestion: "Evaluate extraction vs non-extraction based on soft tissue goals", rationale: "Lip profile discrepancy should be addressed in treatment planning", relatedFindings: ["ul-profile", "ll-profile"] });
+  // Skeletal Class III
+  if (get("sk-class")?.finding.includes("Class III")) {
+    const severe = get("sk-class")!.severity === "severe";
+    suggestions.push({
+      id: "tx-classiii", priority: "high",
+      suggestion: severe
+        ? "Orthognathic surgery likely required (Le Fort I advancement ± mandibular setback). Pre-surgical orthodontic decompensation needed"
+        : "Protraction facemask with RME if patient is growing. Class III elastics or camouflage extraction of lower premolars for non-growing patients",
+      rationale: `Skeletal Class III relationship. ${severe ? "Severity exceeds camouflage limits" : "Orthopedic correction may be possible in growing patients"}`,
+      relatedFindings: ["sk-class", "max-pos", "wits"],
+    });
   }
 
+  // Vertical excess
+  if (has("vert-pattern") && get("vert-pattern")!.finding.includes("Hyperdivergent")) {
+    suggestions.push({
+      id: "tx-vert", priority: "high",
+      suggestion: "Vertical control with high-pull headgear, TADs for intrusion, or posterior bite blocks. Avoid extrusive mechanics. Consider surgical impaction if severe",
+      rationale: "Hyperdivergent growth pattern requires aggressive vertical management to prevent worsening of open bite and facial esthetics",
+      relatedFindings: ["vert-pattern", "bjork"],
+    });
+  }
+
+  // Deep bite
+  if (has("overbite") && get("overbite")!.finding.includes("Deep bite")) {
+    suggestions.push({
+      id: "tx-deepbite", priority: "medium",
+      suggestion: "Intrusion of upper and/or lower incisors using utility arches or TADs. Reverse curve of Spee in lower arch. Bite turbos may assist",
+      rationale: "Deep bite correction is essential before sagittal correction to allow mandibular advancement",
+      relatedFindings: ["overbite", "odi"],
+    });
+  }
+
+  // Open bite
+  if (has("overbite") && get("overbite")!.finding.includes("open bite")) {
+    suggestions.push({
+      id: "tx-openbite", priority: "high",
+      suggestion: "Posterior molar intrusion with TADs or high-pull headgear. Evaluate tongue thrust habit — consider myofunctional therapy. Surgical approach for skeletal open bite",
+      rationale: "Anterior open bite requires vertical control and elimination of contributing habits",
+      relatedFindings: ["overbite", "vert-pattern", "odi"],
+    });
+  }
+
+  // Increased overjet
+  if (has("overjet") && get("overjet")!.finding.includes("Increased")) {
+    suggestions.push({
+      id: "tx-overjet", priority: "medium",
+      suggestion: "Retract upper incisors with sliding mechanics or loop mechanics. If skeletal, consider functional appliance for mandibular advancement. Evaluate extraction vs non-extraction",
+      rationale: "Increased overjet should be corrected to improve function and esthetics and reduce risk of incisor trauma",
+      relatedFindings: ["overjet", "u1-incl"],
+    });
+  }
+
+  // Negative overjet / crossbite
+  if (has("overjet") && get("overjet")!.finding.includes("negative")) {
+    suggestions.push({
+      id: "tx-crossbite", priority: "high",
+      suggestion: "Procline upper incisors with 2×4 appliance or full fixed. If skeletal, protraction facemask in growing patients. Evaluate for surgical correction if non-growing",
+      rationale: "Anterior crossbite requires early intervention to prevent adverse mandibular growth and incisor damage",
+      relatedFindings: ["overjet", "sk-class"],
+    });
+  }
+
+  // Upper incisor proclination
+  if (has("u1-incl")) {
+    const proclined = get("u1-incl")!.finding.includes("proclination");
+    suggestions.push({
+      id: "tx-u1", priority: "medium",
+      suggestion: proclined
+        ? "Retract and torque upper incisors. May require extraction of upper premolars for space. Use controlled tipping or bodily retraction"
+        : "Procline upper incisors to improve inclination and lip support. Evaluate crown-root angulation before torquing",
+      rationale: `Upper incisor ${proclined ? "proclination" : "retroclination"} affects esthetics and functional occlusion`,
+      relatedFindings: ["u1-incl", "u1-na"],
+    });
+  }
+
+  // Lower incisor proclination
+  if (has("l1-incl")) {
+    const proclined = get("l1-incl")!.finding.includes("proclination");
+    suggestions.push({
+      id: "tx-l1", priority: "medium",
+      suggestion: proclined
+        ? "Evaluate lower incisor position relative to A-Pog line. If excessive, consider lower premolar extraction or IPR for retraction. Watch for gingival recession risk"
+        : "Consider proclination of lower incisors if within safe envelope. Expansion may be alternative to gain arch length",
+      rationale: `Lower incisor ${proclined ? "proclination" : "retroclination"} must be evaluated for stability and periodontal limits`,
+      relatedFindings: ["l1-incl", "l1-nb", "compensation"],
+    });
+  }
+
+  // Dentoalveolar compensation
+  if (has("compensation")) {
+    suggestions.push({
+      id: "tx-decomp", priority: "medium",
+      suggestion: "Pre-surgical decompensation: retract lower incisors and align dental arches to skeletal bases before orthognathic surgery. If camouflage: maintain compensation",
+      rationale: "Dentoalveolar compensation present — treatment approach depends on whether surgery or camouflage is planned",
+      relatedFindings: ["compensation", "l1-incl", "sk-class"],
+    });
+  }
+
+  // Profile management
+  if (has("ul-profile") || has("ll-profile")) {
+    const protruded = get("ul-profile")?.finding.includes("protrusion") || get("ll-profile")?.finding.includes("protrusion");
+    suggestions.push({
+      id: "tx-profile", priority: "medium",
+      suggestion: protruded
+        ? "Consider extraction therapy (upper and/or lower first premolars) to retract incisors and reduce lip prominence. Evaluate with VTO before deciding"
+        : "Non-extraction approach preferred to maintain or improve lip support. Avoid further retraction of incisors",
+      rationale: `Lip profile ${protruded ? "protrusion" : "retrusion"} should guide extraction vs non-extraction decision and anchorage planning`,
+      relatedFindings: ["ul-profile", "ll-profile", "nasolabial"],
+    });
+  }
+
+  // Convex profile
+  if (has("profile-convex")) {
+    suggestions.push({
+      id: "tx-bimax", priority: "medium",
+      suggestion: "Bimaxillary protrusion treatment: extract four first premolars with maximum anchorage retraction. Use TADs if anchorage is critical",
+      rationale: "Bimaxillary protrusive profile benefits from bilateral premolar extraction and en-masse retraction",
+      relatedFindings: ["profile-convex", "ul-profile", "ll-profile"],
+    });
+  }
+
+  // Flat profile
+  if (has("profile-flat")) {
+    suggestions.push({
+      id: "tx-flat", priority: "low",
+      suggestion: "Avoid extraction therapy. Consider expansion, IPR, or proclination of incisors to improve lip support and facial balance",
+      rationale: "Flat facial profile would worsen with extraction — lip support must be preserved",
+      relatedFindings: ["profile-flat", "nasolabial"],
+    });
+  }
+
+  // Extraction indicator from combination factor
+  if (has("combo-factor") && get("combo-factor")!.finding.includes("Extraction")) {
+    suggestions.push({
+      id: "tx-extract", priority: "high",
+      suggestion: "Extraction treatment plan indicated by combination factor analysis. Evaluate which teeth to extract based on crowding, profile, and anchorage needs",
+      rationale: "Low combination factor (APDI + ODI) is a strong indicator for extraction therapy",
+      relatedFindings: ["combo-factor", "apdi", "odi"],
+    });
+  }
+
+  // Default
   if (suggestions.length === 0) {
-    suggestions.push({ id: "tx-monitor", priority: "low", suggestion: "Measurements within normal limits — monitor growth and development", rationale: "No significant skeletal or dental discrepancies detected", relatedFindings: [] });
+    suggestions.push({
+      id: "tx-monitor", priority: "low",
+      suggestion: "Measurements within normal limits — monitor growth and development. Consider periodic reevaluation",
+      rationale: "No significant skeletal, dental, or soft tissue discrepancies detected at this time",
+      relatedFindings: [],
+    });
   }
 
   return suggestions;

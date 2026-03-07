@@ -634,7 +634,7 @@ export default function ViewerPage() {
                   </p>
                   <label className="cursor-pointer px-4 py-1.5 rounded-md text-[11px] font-medium bg-[hsl(var(--viewer-accent))]/10 text-[hsl(var(--viewer-accent))] hover:bg-[hsl(var(--viewer-accent))]/20 transition-colors">
                     Browse Files
-                    <input type="file" accept="image/*" className="hidden" onChange={handleFileInput} />
+                    <input type="file" accept="image/*,.dcm" className="hidden" onChange={handleFileInput} />
                   </label>
                 </div>
               ) : (
@@ -766,7 +766,7 @@ export default function ViewerPage() {
                     </p>
                     <label className="cursor-pointer px-3 py-1 rounded-md text-[10px] font-medium bg-[hsl(var(--viewer-accent))]/10 text-[hsl(var(--viewer-accent))] hover:bg-[hsl(var(--viewer-accent))]/20 transition-colors">
                       Browse Files
-                      <input type="file" accept="image/*" className="hidden" onChange={handleSplitFileInput} />
+                      <input type="file" accept="image/*,.dcm" className="hidden" onChange={handleSplitFileInput} />
                     </label>
                   </div>
                 ) : (

@@ -318,6 +318,21 @@ export default function ViewerPage() {
     if (file) loadImageFile(file);
   }, [loadImageFile]);
 
+  const handleWindowLevelChange = useCallback((wc: number, ww: number) => {
+    if (!dicomDataSet || !dicomMetadata) return;
+    setDicomWC(wc);
+    setDicomWW(ww);
+    try {
+      const dataUrl = dicomToImageDataUrl(dicomDataSet, dicomMetadata, wc || undefined, ww || undefined);
+      const img = new window.Image();
+      img.onload = () => {
+        setImageSrc(dataUrl);
+      };
+      img.src = dataUrl;
+    } catch (err) {
+      console.error("Failed to re-render DICOM with new W/L:", err);
+    }
+  }, [dicomDataSet, dicomMetadata]);
 
   const toolGroups = [
     {

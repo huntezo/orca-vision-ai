@@ -105,7 +105,10 @@ export default function ViewerPage() {
   const [brightness, setBrightness] = useState(100);
   const [contrast, setContrast] = useState(100);
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
-  const [imageLoaded, setImageLoaded] = useState(true);
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const [imageSrc, setImageSrc] = useState<string | null>(null);
+  const [imageSize, setImageSize] = useState({ width: 560, height: 460 });
+  const [isDragging, setIsDragging] = useState(false);
   const [activeSeries, setActiveSeries] = useState("S1");
   const [seriesCollapsed, setSeriesCollapsed] = useState(false);
   const [rightPanel, setRightPanel] = useState<"measurements" | "annotations" | "ai" | "info">("measurements");
@@ -119,6 +122,51 @@ export default function ViewerPage() {
   const [redoStack, setRedoStack] = useState<Annotation[][]>([]);
   const [sliceIndex, setSliceIndex] = useState(1);
   const [totalSlices] = useState(1);
+
+  const loadImageFile = useCallback((file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const src = e.target?.result as string;
+      const img = new window.Image();
+      img.onload = () => {
+        const maxW = 800, maxH = 650;
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = h * (maxW / w); w = maxW; }
+        if (h > maxH) { w = w * (maxH / h); h = maxH; }
+        setImageSize({ width: Math.round(w), height: Math.round(h) });
+        setImageSrc(src);
+        setImageLoaded(true);
+      };
+      img.src = src;
+    };
+    reader.readAsDataURL(file);
+  }, []);
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  }, []);
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) loadImageFile(file);
+  }, [loadImageFile]);
+
+  const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) loadImageFile(file);
+  }, [loadImageFile]);
 
   const toolGroups = [
     {
@@ -302,7 +350,23 @@ export default function ViewerPage() {
         </div>
 
         {/* ═══ CENTER: VIEWER CANVAS ═══ */}
-        <div className="flex-1 flex flex-col relative bg-[hsl(var(--viewer-bg))]">
+        <div
+          className="flex-1 flex flex-col relative bg-[hsl(var(--viewer-bg))]"
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
+          {/* Drag overlay */}
+          {isDragging && (
+            <div className="absolute inset-0 z-50 flex items-center justify-center bg-[hsl(var(--viewer-bg))]/90 border-2 border-dashed border-[hsl(var(--viewer-accent))] m-4 rounded-lg pointer-events-none">
+              <div className="text-center">
+                <Upload className="h-10 w-10 mx-auto mb-2 text-[hsl(var(--viewer-accent))]" />
+                <p className="text-sm font-medium text-[hsl(var(--viewer-accent))]">Drop image to load</p>
+                <p className="text-[10px] text-[hsl(var(--viewer-fg))]/40 mt-1">JPEG, PNG, BMP, TIFF supported</p>
+              </div>
+            </div>
+          )}
+
           {/* Canvas */}
           <div
             className="flex-1 flex items-center justify-center overflow-hidden relative"
@@ -317,61 +381,85 @@ export default function ViewerPage() {
               }} />
             )}
 
-            {/* Image area */}
-            <div
-              className="relative"
-              style={{
-                transform: `scale(${zoom / 100}) rotate(${rotation}deg)`,
-                filter: `brightness(${brightness}%) contrast(${contrast}%) ${invertColors ? "invert(1)" : ""}`,
-                transition: "transform 0.2s ease, filter 0.15s ease",
-              }}
-            >
-              <div className="w-[560px] h-[460px] rounded-sm overflow-hidden relative" style={{ background: "radial-gradient(ellipse at 55% 45%, hsl(var(--viewer-border) / 0.35) 0%, hsl(var(--viewer-bg)) 100%)" }}>
-                {/* Simulated radiograph structures */}
-                <svg viewBox="0 0 560 460" className="absolute inset-0 w-full h-full opacity-20">
-                  <ellipse cx="280" cy="200" rx="140" ry="180" fill="none" stroke="hsl(var(--viewer-fg))" strokeWidth="0.5" opacity="0.3" />
-                  <ellipse cx="300" cy="180" rx="60" ry="80" fill="none" stroke="hsl(var(--viewer-fg))" strokeWidth="0.3" opacity="0.2" />
-                  <path d="M 240 220 Q 280 380 320 340 Q 350 310 300 220" fill="none" stroke="hsl(var(--viewer-fg))" strokeWidth="0.4" opacity="0.25" />
-                  <line x1="200" y1="200" x2="350" y2="200" stroke="hsl(var(--viewer-fg))" strokeWidth="0.3" opacity="0.15" />
-                </svg>
-
-                {/* AI Landmark overlays */}
-                {showLandmarks && mockLandmarks.map((lm) => (
-                  <div key={lm.name} className="absolute" style={{ left: lm.x - 4, top: lm.y - 4 }}>
-                    <div className="h-2 w-2 rounded-full bg-[hsl(var(--viewer-accent))] ring-2 ring-[hsl(var(--viewer-accent))]/30 shadow-[0_0_6px_hsl(var(--viewer-accent)/0.4)]" />
-                    <span className="absolute left-3 -top-0.5 text-[8px] font-medium text-[hsl(var(--viewer-accent))] whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-                      {lm.name}
-                    </span>
-                  </div>
-                ))}
-
-                {/* Measurement lines between key landmarks */}
-                {showMeasurementLines && (
-                  <svg viewBox="0 0 560 460" className="absolute inset-0 w-full h-full pointer-events-none">
-                    {/* S-N line */}
-                    <line x1="245" y1="148" x2="302" y2="128" stroke="hsl(var(--viewer-accent))" strokeWidth="1" opacity="0.5" strokeDasharray="4 2" />
-                    {/* N-A line */}
-                    <line x1="302" y1="128" x2="328" y2="218" stroke="#FFA500" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
-                    {/* N-B line */}
-                    <line x1="302" y1="128" x2="315" y2="298" stroke="#FFA500" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
-                    {/* Go-Me */}
-                    <line x1="178" y1="318" x2="298" y2="355" stroke="#00FF88" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
-                    {/* Ar-Go */}
-                    <line x1="195" y1="155" x2="178" y2="318" stroke="#00FF88" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
-                  </svg>
-                )}
-
-                {/* User annotations */}
-                {annotations.filter(a => a.visible).map((a) => (
-                  <div key={a.id} className="absolute" style={{ left: a.x - 5, top: a.y - 5 }}>
-                    <div className="h-2.5 w-2.5 rounded-full border-2 shadow-[0_0_4px_rgba(0,170,255,0.5)]" style={{ borderColor: a.color, backgroundColor: `${a.color}33` }} />
-                    {a.label && (
-                      <span className="absolute left-4 -top-0.5 text-[8px] font-medium whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" style={{ color: a.color }}>{a.label}</span>
-                    )}
-                  </div>
-                ))}
+            {!imageLoaded ? (
+              /* Drop zone / upload prompt */
+              <div className="flex flex-col items-center justify-center text-center p-8">
+                <div className="w-24 h-24 rounded-2xl border-2 border-dashed border-[hsl(var(--viewer-border))] flex items-center justify-center mb-4 hover:border-[hsl(var(--viewer-accent))] transition-colors">
+                  <Upload className="h-8 w-8 text-[hsl(var(--viewer-fg))]/20" />
+                </div>
+                <p className="text-sm font-medium text-[hsl(var(--viewer-fg))]/50 mb-1">No image loaded</p>
+                <p className="text-[11px] text-[hsl(var(--viewer-fg))]/30 mb-4 max-w-[280px]">
+                  Drag and drop a radiograph image here, or click to browse
+                </p>
+                <label className="cursor-pointer px-4 py-1.5 rounded-md text-[11px] font-medium bg-[hsl(var(--viewer-accent))]/10 text-[hsl(var(--viewer-accent))] hover:bg-[hsl(var(--viewer-accent))]/20 transition-colors">
+                  Browse Files
+                  <input type="file" accept="image/*" className="hidden" onChange={handleFileInput} />
+                </label>
               </div>
-            </div>
+            ) : (
+              /* Image area */
+              <div
+                className="relative"
+                style={{
+                  transform: `scale(${zoom / 100}) rotate(${rotation}deg)`,
+                  filter: `brightness(${brightness}%) contrast(${contrast}%) ${invertColors ? "invert(1)" : ""}`,
+                  transition: "transform 0.2s ease, filter 0.15s ease",
+                }}
+              >
+                <div className="rounded-sm overflow-hidden relative" style={{ width: imageSize.width, height: imageSize.height }}>
+                  {/* Real image */}
+                  {imageSrc ? (
+                    <img
+                      src={imageSrc}
+                      alt="Radiograph"
+                      className="absolute inset-0 w-full h-full object-contain"
+                      draggable={false}
+                    />
+                  ) : (
+                    /* Fallback simulated radiograph */
+                    <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 55% 45%, hsl(var(--viewer-border) / 0.35) 0%, hsl(var(--viewer-bg)) 100%)" }}>
+                      <svg viewBox="0 0 560 460" className="absolute inset-0 w-full h-full opacity-20">
+                        <ellipse cx="280" cy="200" rx="140" ry="180" fill="none" stroke="hsl(var(--viewer-fg))" strokeWidth="0.5" opacity="0.3" />
+                        <ellipse cx="300" cy="180" rx="60" ry="80" fill="none" stroke="hsl(var(--viewer-fg))" strokeWidth="0.3" opacity="0.2" />
+                        <path d="M 240 220 Q 280 380 320 340 Q 350 310 300 220" fill="none" stroke="hsl(var(--viewer-fg))" strokeWidth="0.4" opacity="0.25" />
+                        <line x1="200" y1="200" x2="350" y2="200" stroke="hsl(var(--viewer-fg))" strokeWidth="0.3" opacity="0.15" />
+                      </svg>
+                    </div>
+                  )}
+
+                  {/* AI Landmark overlays */}
+                  {showLandmarks && mockLandmarks.map((lm) => (
+                    <div key={lm.name} className="absolute" style={{ left: lm.x - 4, top: lm.y - 4 }}>
+                      <div className="h-2 w-2 rounded-full bg-[hsl(var(--viewer-accent))] ring-2 ring-[hsl(var(--viewer-accent))]/30 shadow-[0_0_6px_hsl(var(--viewer-accent)/0.4)]" />
+                      <span className="absolute left-3 -top-0.5 text-[8px] font-medium text-[hsl(var(--viewer-accent))] whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+                        {lm.name}
+                      </span>
+                    </div>
+                  ))}
+
+                  {/* Measurement lines */}
+                  {showMeasurementLines && (
+                    <svg viewBox="0 0 560 460" className="absolute inset-0 w-full h-full pointer-events-none">
+                      <line x1="245" y1="148" x2="302" y2="128" stroke="hsl(var(--viewer-accent))" strokeWidth="1" opacity="0.5" strokeDasharray="4 2" />
+                      <line x1="302" y1="128" x2="328" y2="218" stroke="#FFA500" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
+                      <line x1="302" y1="128" x2="315" y2="298" stroke="#FFA500" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
+                      <line x1="178" y1="318" x2="298" y2="355" stroke="#00FF88" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
+                      <line x1="195" y1="155" x2="178" y2="318" stroke="#00FF88" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
+                    </svg>
+                  )}
+
+                  {/* User annotations */}
+                  {annotations.filter(a => a.visible).map((a) => (
+                    <div key={a.id} className="absolute" style={{ left: a.x - 5, top: a.y - 5 }}>
+                      <div className="h-2.5 w-2.5 rounded-full border-2 shadow-[0_0_4px_rgba(0,170,255,0.5)]" style={{ borderColor: a.color, backgroundColor: `${a.color}33` }} />
+                      {a.label && (
+                        <span className="absolute left-4 -top-0.5 text-[8px] font-medium whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" style={{ color: a.color }}>{a.label}</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Corner info overlays */}
             <div className="absolute top-3 left-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 space-y-0.5 pointer-events-none">

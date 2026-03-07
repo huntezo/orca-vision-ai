@@ -105,7 +105,10 @@ export default function ViewerPage() {
   const [brightness, setBrightness] = useState(100);
   const [contrast, setContrast] = useState(100);
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
-  const [imageLoaded, setImageLoaded] = useState(true);
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const [imageSrc, setImageSrc] = useState<string | null>(null);
+  const [imageSize, setImageSize] = useState({ width: 560, height: 460 });
+  const [isDragging, setIsDragging] = useState(false);
   const [activeSeries, setActiveSeries] = useState("S1");
   const [seriesCollapsed, setSeriesCollapsed] = useState(false);
   const [rightPanel, setRightPanel] = useState<"measurements" | "annotations" | "ai" | "info">("measurements");
@@ -119,6 +122,51 @@ export default function ViewerPage() {
   const [redoStack, setRedoStack] = useState<Annotation[][]>([]);
   const [sliceIndex, setSliceIndex] = useState(1);
   const [totalSlices] = useState(1);
+
+  const loadImageFile = useCallback((file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const src = e.target?.result as string;
+      const img = new window.Image();
+      img.onload = () => {
+        const maxW = 800, maxH = 650;
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = h * (maxW / w); w = maxW; }
+        if (h > maxH) { w = w * (maxH / h); h = maxH; }
+        setImageSize({ width: Math.round(w), height: Math.round(h) });
+        setImageSrc(src);
+        setImageLoaded(true);
+      };
+      img.src = src;
+    };
+    reader.readAsDataURL(file);
+  }, []);
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  }, []);
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) loadImageFile(file);
+  }, [loadImageFile]);
+
+  const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) loadImageFile(file);
+  }, [loadImageFile]);
 
   const toolGroups = [
     {

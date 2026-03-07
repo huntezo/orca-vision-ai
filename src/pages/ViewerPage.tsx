@@ -6,7 +6,7 @@ import {
   Circle, Square, Triangle, ArrowUpRight, PenTool, Eraser,
   Image as ImageIcon, ChevronLeft, ChevronRight, Brain, CheckCircle,
   AlertTriangle, Eye, EyeOff, Layers, Grid3X3, Info, Palette,
-  FileText, Printer, Share2, Settings, Clock, Columns, X
+  FileText, Printer, Share2, Settings, Clock, Columns, X, Link2, Unlink2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -131,6 +131,37 @@ export default function ViewerPage() {
   const [splitContrast, setSplitContrast] = useState(100);
   const [splitIsDragging, setSplitIsDragging] = useState(false);
   const [activePane, setActivePane] = useState<"left" | "right">("left");
+  const [syncPanes, setSyncPanes] = useState(true);
+
+  const handleZoom = useCallback((newZoom: number) => {
+    setZoom(newZoom);
+    if (splitView && syncPanes) setSplitZoom(newZoom);
+  }, [splitView, syncPanes]);
+
+  const handleSplitZoomSync = useCallback((newZoom: number) => {
+    setSplitZoom(newZoom);
+    if (splitView && syncPanes) setZoom(newZoom);
+  }, [splitView, syncPanes]);
+
+  const handleBrightness = useCallback((val: number) => {
+    setBrightness(val);
+    if (splitView && syncPanes) setSplitBrightness(val);
+  }, [splitView, syncPanes]);
+
+  const handleContrast = useCallback((val: number) => {
+    setContrast(val);
+    if (splitView && syncPanes) setSplitContrast(val);
+  }, [splitView, syncPanes]);
+
+  const handleSplitBrightness = useCallback((val: number) => {
+    setSplitBrightness(val);
+    if (splitView && syncPanes) setBrightness(val);
+  }, [splitView, syncPanes]);
+
+  const handleSplitContrast = useCallback((val: number) => {
+    setSplitContrast(val);
+    if (splitView && syncPanes) setContrast(val);
+  }, [splitView, syncPanes]);
 
   const loadSplitImageFile = useCallback((file: File) => {
     if (!file.type.startsWith("image/")) return;
@@ -303,19 +334,19 @@ export default function ViewerPage() {
         </div>
         <div className="flex items-center gap-1">
           {/* Zoom controls */}
-          <button onClick={() => setZoom(Math.max(25, zoom - 25))} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors"><ZoomOut className="h-3.5 w-3.5" /></button>
+          <button onClick={() => handleZoom(Math.max(25, zoom - 25))} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors"><ZoomOut className="h-3.5 w-3.5" /></button>
           <span className="text-[10px] font-mono font-medium text-[hsl(var(--viewer-fg))] w-10 text-center">{zoom}%</span>
-          <button onClick={() => setZoom(Math.min(400, zoom + 25))} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors"><ZoomIn className="h-3.5 w-3.5" /></button>
+          <button onClick={() => handleZoom(Math.min(400, zoom + 25))} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors"><ZoomIn className="h-3.5 w-3.5" /></button>
           <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
           <button onClick={() => setRotation((r) => (r + 90) % 360)} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Rotate"><RotateCw className="h-3.5 w-3.5" /></button>
           <button onClick={() => setInvertColors(!invertColors)} className={cn("rounded p-1 transition-colors", invertColors ? "text-[hsl(var(--viewer-accent))] bg-[hsl(var(--viewer-accent))]/10" : "text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30")} title="Invert"><FlipVertical className="h-3.5 w-3.5" /></button>
-          <button onClick={() => { setZoom(100); setRotation(0); setBrightness(100); setContrast(100); setInvertColors(false); }} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Reset"><Maximize className="h-3.5 w-3.5" /></button>
+          <button onClick={() => { handleZoom(100); setRotation(0); handleBrightness(100); handleContrast(100); setInvertColors(false); }} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Reset"><Maximize className="h-3.5 w-3.5" /></button>
           <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
           {/* Window / Level */}
           <Sun className="h-3 w-3 text-[hsl(var(--viewer-fg))]/40" />
-          <input type="range" min={0} max={200} value={brightness} onChange={(e) => setBrightness(Number(e.target.value))} className="w-16 h-0.5 accent-[hsl(var(--viewer-accent))]" />
+          <input type="range" min={0} max={200} value={brightness} onChange={(e) => handleBrightness(Number(e.target.value))} className="w-16 h-0.5 accent-[hsl(var(--viewer-accent))]" />
           <Contrast className="h-3 w-3 text-[hsl(var(--viewer-fg))]/40 ml-2" />
-          <input type="range" min={0} max={200} value={contrast} onChange={(e) => setContrast(Number(e.target.value))} className="w-16 h-0.5 accent-[hsl(var(--viewer-accent))]" />
+          <input type="range" min={0} max={200} value={contrast} onChange={(e) => handleContrast(Number(e.target.value))} className="w-16 h-0.5 accent-[hsl(var(--viewer-accent))]" />
           <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
           {/* Toggle overlays */}
           <button onClick={() => setShowLandmarks(!showLandmarks)} className={cn("rounded p-1 transition-colors", showLandmarks ? "text-[hsl(var(--viewer-accent))]" : "text-[hsl(var(--viewer-fg))]/30")} title="Landmarks">
@@ -332,6 +363,11 @@ export default function ViewerPage() {
           <button onClick={() => setSplitView(!splitView)} className={cn("rounded p-1 transition-colors", splitView ? "text-[hsl(var(--viewer-accent))] bg-[hsl(var(--viewer-accent))]/10" : "text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30")} title="Split View">
             <Columns className="h-3.5 w-3.5" />
           </button>
+          {splitView && (
+            <button onClick={() => setSyncPanes(!syncPanes)} className={cn("rounded p-1 transition-colors", syncPanes ? "text-[hsl(var(--viewer-accent))] bg-[hsl(var(--viewer-accent))]/10" : "text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30")} title={syncPanes ? "Unsync panes" : "Sync panes"}>
+              {syncPanes ? <Link2 className="h-3.5 w-3.5" /> : <Unlink2 className="h-3.5 w-3.5" />}
+            </button>
+          )}
           <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
           {/* Actions */}
           <button className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Export"><Download className="h-3.5 w-3.5" /></button>
@@ -561,9 +597,9 @@ export default function ViewerPage() {
 
               {/* Split pane controls */}
               <div className="absolute top-2 right-2 z-20 flex items-center gap-1">
-                <button onClick={() => setSplitZoom(Math.max(25, splitZoom - 25))} className="rounded p-0.5 bg-[hsl(var(--viewer-panel))]/80 text-[hsl(var(--viewer-fg))]/40 hover:text-[hsl(var(--viewer-fg))] transition-colors"><ZoomOut className="h-3 w-3" /></button>
+                <button onClick={() => handleSplitZoomSync(Math.max(25, splitZoom - 25))} className="rounded p-0.5 bg-[hsl(var(--viewer-panel))]/80 text-[hsl(var(--viewer-fg))]/40 hover:text-[hsl(var(--viewer-fg))] transition-colors"><ZoomOut className="h-3 w-3" /></button>
                 <span className="text-[9px] font-mono text-[hsl(var(--viewer-fg))]/50 w-8 text-center">{splitZoom}%</span>
-                <button onClick={() => setSplitZoom(Math.min(400, splitZoom + 25))} className="rounded p-0.5 bg-[hsl(var(--viewer-panel))]/80 text-[hsl(var(--viewer-fg))]/40 hover:text-[hsl(var(--viewer-fg))] transition-colors"><ZoomIn className="h-3 w-3" /></button>
+                <button onClick={() => handleSplitZoomSync(Math.min(400, splitZoom + 25))} className="rounded p-0.5 bg-[hsl(var(--viewer-panel))]/80 text-[hsl(var(--viewer-fg))]/40 hover:text-[hsl(var(--viewer-fg))] transition-colors"><ZoomIn className="h-3 w-3" /></button>
               </div>
 
               {/* Drag overlay */}
@@ -611,9 +647,9 @@ export default function ViewerPage() {
                 {splitImageLoaded && (
                   <div className="absolute bottom-3 left-3 right-3 flex items-center gap-2 pointer-events-auto">
                     <Sun className="h-2.5 w-2.5 text-[hsl(var(--viewer-fg))]/30 shrink-0" />
-                    <input type="range" min={0} max={200} value={splitBrightness} onChange={(e) => setSplitBrightness(Number(e.target.value))} className="flex-1 h-0.5 accent-[hsl(var(--viewer-accent))]" />
+                    <input type="range" min={0} max={200} value={splitBrightness} onChange={(e) => handleSplitBrightness(Number(e.target.value))} className="flex-1 h-0.5 accent-[hsl(var(--viewer-accent))]" />
                     <Contrast className="h-2.5 w-2.5 text-[hsl(var(--viewer-fg))]/30 shrink-0" />
-                    <input type="range" min={0} max={200} value={splitContrast} onChange={(e) => setSplitContrast(Number(e.target.value))} className="flex-1 h-0.5 accent-[hsl(var(--viewer-accent))]" />
+                    <input type="range" min={0} max={200} value={splitContrast} onChange={(e) => handleSplitContrast(Number(e.target.value))} className="flex-1 h-0.5 accent-[hsl(var(--viewer-accent))]" />
                   </div>
                 )}
               </div>

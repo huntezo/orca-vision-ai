@@ -363,6 +363,11 @@ export default function ViewerPage() {
           <button onClick={() => setSplitView(!splitView)} className={cn("rounded p-1 transition-colors", splitView ? "text-[hsl(var(--viewer-accent))] bg-[hsl(var(--viewer-accent))]/10" : "text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30")} title="Split View">
             <Columns className="h-3.5 w-3.5" />
           </button>
+          {splitView && (
+            <button onClick={() => setSyncPanes(!syncPanes)} className={cn("rounded p-1 transition-colors", syncPanes ? "text-[hsl(var(--viewer-accent))] bg-[hsl(var(--viewer-accent))]/10" : "text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30")} title={syncPanes ? "Unsync panes" : "Sync panes"}>
+              {syncPanes ? <Link2 className="h-3.5 w-3.5" /> : <Unlink2 className="h-3.5 w-3.5" />}
+            </button>
+          )}
           <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
           {/* Actions */}
           <button className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Export"><Download className="h-3.5 w-3.5" /></button>

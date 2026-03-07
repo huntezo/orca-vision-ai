@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { CaseWorkspaceTabs, type ClinicalTab } from "@/components/clinical/CaseWorkspaceTabs";
 import { PatientSummaryCard } from "@/components/clinical/PatientSummaryCard";
@@ -13,8 +13,9 @@ import { SuperimpositionModule } from "@/components/clinical/SuperimpositionModu
 import { TimelapseModule } from "@/components/clinical/TimelapseModule";
 import { TracingOverlayControls } from "@/components/clinical/TracingOverlayControls";
 import { getCaseById, SAMPLE_CASES } from "@/lib/case-data";
-import { buildMeasurementResults, generateDiagnosis, generateTreatmentSuggestions, generateSampleMeasurements } from "@/lib/ceph-engine";
-import { ArrowLeft, Crosshair, Upload, Brain, Eye, EyeOff, Ruler } from "lucide-react";
+import { generateDiagnosis, generateTreatmentSuggestions } from "@/lib/ceph-engine";
+import { computeAllMeasurements, generateSampleLandmarks, type LandmarkSet, type LandmarkId, type Point2D, MEASUREMENT_RULES } from "@/lib/ceph-math";
+import { ArrowLeft, Crosshair, Upload, Brain, Eye, EyeOff, Ruler, RefreshCw, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
 
@@ -24,9 +25,36 @@ export default function CaseWorkspacePage() {
   const [activeTab, setActiveTab] = useState<ClinicalTab>("case");
 
   const caseData = getCaseById(id || "CASE-1001") || SAMPLE_CASES[0];
-  const measurements = useMemo(() => buildMeasurementResults(generateSampleMeasurements()), []);
+
+  // ─── Landmark-driven computation with recalculation ───
+  const [landmarks, setLandmarks] = useState<LandmarkSet>(() => generateSampleLandmarks());
+  const [editedLandmarks, setEditedLandmarks] = useState<Set<LandmarkId>>(new Set());
+
+  const computationResult = useMemo(() => computeAllMeasurements(landmarks), [landmarks]);
+  const measurements = computationResult.measurements;
   const findings = useMemo(() => generateDiagnosis(measurements), [measurements]);
   const suggestions = useMemo(() => generateTreatmentSuggestions(findings), [findings]);
+
+  /** Called when doctor moves a landmark — triggers full recalculation */
+  const handleLandmarkEdit = useCallback((landmarkId: LandmarkId, newPos: Point2D) => {
+    setLandmarks(prev => ({ ...prev, [landmarkId]: newPos }));
+    setEditedLandmarks(prev => new Set(prev).add(landmarkId));
+  }, []);
+
+  /** Reset a landmark to its AI-original position */
+  const handleLandmarkReset = useCallback((landmarkId: LandmarkId) => {
+    const original = generateSampleLandmarks();
+    if (original[landmarkId]) {
+      setLandmarks(prev => ({ ...prev, [landmarkId]: original[landmarkId]! }));
+      setEditedLandmarks(prev => { const s = new Set(prev); s.delete(landmarkId); return s; });
+    }
+  }, []);
+
+  /** Reset all landmarks to AI originals */
+  const handleResetAll = useCallback(() => {
+    setLandmarks(generateSampleLandmarks());
+    setEditedLandmarks(new Set());
+  }, []);
 
   // Analysis mode switching
   const [analysisMode, setAnalysisMode] = useState<"table" | "chart" | "profilogram" | "landmarks">("table");
@@ -103,18 +131,42 @@ export default function CaseWorkspacePage() {
         {/* ANALYSIS */}
         {activeTab === "analysis" && (
           <div className="space-y-6">
-            {/* Mode Switcher */}
-            <div className="flex items-center gap-1 bg-secondary/50 rounded-lg p-1 w-fit">
-              {[
-                { id: "table" as const, label: "Table" },
-                { id: "chart" as const, label: "Charts" },
-                { id: "profilogram" as const, label: "Profilogram" },
-                { id: "landmarks" as const, label: "Landmarks" },
-              ].map(m => (
-                <button key={m.id} onClick={() => setAnalysisMode(m.id)} className={cn("rounded-md px-3 py-1.5 text-xs font-medium transition-colors", analysisMode === m.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-                  {m.label}
-                </button>
-              ))}
+            {/* Computation Status Bar */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1 bg-secondary/50 rounded-lg p-1">
+                  {[
+                    { id: "table" as const, label: "Table" },
+                    { id: "chart" as const, label: "Charts" },
+                    { id: "profilogram" as const, label: "Profilogram" },
+                    { id: "landmarks" as const, label: "Landmarks" },
+                  ].map(m => (
+                    <button key={m.id} onClick={() => setAnalysisMode(m.id)} className={cn("rounded-md px-3 py-1.5 text-xs font-medium transition-colors", analysisMode === m.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {measurements.length} computed from {computationResult.usedLandmarks.size} landmarks
+                </span>
+                {editedLandmarks.size > 0 && (
+                  <span className="rounded-full bg-warning/10 px-2.5 py-0.5 text-xs font-medium text-warning flex items-center gap-1">
+                    <Crosshair className="h-3 w-3" /> {editedLandmarks.size} edited
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                {editedLandmarks.size > 0 && (
+                  <button onClick={handleResetAll} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors">
+                    <RefreshCw className="h-3 w-3" /> Reset All
+                  </button>
+                )}
+                {computationResult.skippedRules.length > 0 && (
+                  <span className="flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[10px] text-muted-foreground">
+                    <AlertTriangle className="h-3 w-3" /> {computationResult.skippedRules.length} skipped (missing landmarks)
+                  </span>
+                )}
+              </div>
             </div>
 
             {analysisMode === "table" && <CephResultsTable measurements={measurements} />}
@@ -123,15 +175,11 @@ export default function CaseWorkspacePage() {
               <div className="stat-card">
                 <h3 className="text-sm font-semibold text-foreground mb-4">Profilogram</h3>
                 <div className="relative rounded-lg bg-secondary/30 border border-border overflow-hidden flex items-center justify-center" style={{ height: 500 }}>
-                  {/* Profilogram visualization */}
                   <svg viewBox="0 0 400 500" className="h-full">
-                    {/* Profile outline */}
                     <path d="M 200 40 Q 220 60 225 80 Q 230 100 228 120 Q 240 130 250 150 Q 255 160 252 175 Q 248 185 245 190 Q 250 200 248 215 Q 245 225 240 230 Q 238 240 235 250 Q 232 260 228 270 Q 225 280 220 290 Q 215 310 210 330 Q 205 350 200 370" 
                       fill="none" stroke="hsl(var(--primary))" strokeWidth="2" />
-                    {/* Reference profile */}
                     <path d="M 200 40 Q 218 60 222 80 Q 225 100 223 120 Q 235 130 242 150 Q 245 160 242 175 Q 238 185 235 190 Q 240 200 238 215 Q 235 225 230 230 Q 228 240 225 250 Q 222 260 218 270 Q 215 280 210 290 Q 208 310 205 330 Q 202 350 200 370" 
                       fill="none" stroke="hsl(var(--success))" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.5" />
-                    {/* Landmarks */}
                     {[
                       { x: 200, y: 40, label: "Soft Glabella" },
                       { x: 225, y: 80, label: "Soft Nasion" },
@@ -148,7 +196,6 @@ export default function CaseWorkspacePage() {
                         <text x={lm.x + 8} y={lm.y + 4} fontSize="8" fill="hsl(var(--muted-foreground))">{lm.label}</text>
                       </g>
                     ))}
-                    {/* E-plane */}
                     <line x1="252" y1="175" x2="220" y2="290" stroke="hsl(var(--warning))" strokeWidth="1" strokeDasharray="6 3" opacity="0.6" />
                     <text x="260" y="240" fontSize="8" fill="hsl(var(--warning))" opacity="0.7">E-plane</text>
                   </svg>
@@ -160,51 +207,96 @@ export default function CaseWorkspacePage() {
               </div>
             )}
             {analysisMode === "landmarks" && (
-              <div className="stat-card">
-                <h3 className="text-sm font-semibold text-foreground mb-4">Landmark Table</h3>
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-border bg-secondary/20">
-                      <th className="px-4 py-2 text-left text-[10px] font-semibold text-muted-foreground uppercase">Landmark</th>
-                      <th className="px-4 py-2 text-center text-[10px] font-semibold text-muted-foreground uppercase">X</th>
-                      <th className="px-4 py-2 text-center text-[10px] font-semibold text-muted-foreground uppercase">Y</th>
-                      <th className="px-4 py-2 text-center text-[10px] font-semibold text-muted-foreground uppercase">Confidence</th>
-                      <th className="px-4 py-2 text-center text-[10px] font-semibold text-muted-foreground uppercase">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[
-                      { name: "Sella (S)", x: 245, y: 148, confidence: 0.97 },
-                      { name: "Nasion (N)", x: 302, y: 128, confidence: 0.95 },
-                      { name: "A Point", x: 328, y: 218, confidence: 0.93 },
-                      { name: "B Point", x: 315, y: 298, confidence: 0.91 },
-                      { name: "Pogonion (Pg)", x: 310, y: 328, confidence: 0.96 },
-                      { name: "Menton (Me)", x: 298, y: 355, confidence: 0.94 },
-                      { name: "Gonion (Go)", x: 178, y: 318, confidence: 0.92 },
-                      { name: "Articulare (Ar)", x: 195, y: 155, confidence: 0.90 },
-                      { name: "Porion (Po)", x: 185, y: 168, confidence: 0.89 },
-                      { name: "Orbitale (Or)", x: 288, y: 178, confidence: 0.93 },
-                      { name: "ANS", x: 330, y: 228, confidence: 0.91 },
-                      { name: "PNS", x: 238, y: 228, confidence: 0.88 },
-                      { name: "U1 Tip", x: 322, y: 255, confidence: 0.94 },
-                      { name: "L1 Tip", x: 318, y: 272, confidence: 0.93 },
-                    ].map(lm => (
-                      <tr key={lm.name} className="border-b border-border last:border-0 hover:bg-secondary/10">
-                        <td className="px-4 py-2 text-sm font-medium text-foreground">{lm.name}</td>
-                        <td className="px-4 py-2 text-center text-xs font-mono text-muted-foreground">{lm.x.toFixed(1)}</td>
-                        <td className="px-4 py-2 text-center text-xs font-mono text-muted-foreground">{lm.y.toFixed(1)}</td>
-                        <td className="px-4 py-2 text-center">
-                          <span className={cn("text-xs font-medium", lm.confidence >= 0.95 ? "text-success" : lm.confidence >= 0.90 ? "text-warning" : "text-destructive")}>
-                            {(lm.confidence * 100).toFixed(0)}%
-                          </span>
-                        </td>
-                        <td className="px-4 py-2 text-center">
-                          <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-medium text-success">AI</span>
-                        </td>
+              <div className="space-y-4">
+                <div className="stat-card">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-semibold text-foreground">Landmark Coordinates</h3>
+                    <div className="flex items-center gap-2">
+                      {editedLandmarks.size > 0 && (
+                        <span className="text-xs text-warning font-medium">{editedLandmarks.size} doctor-edited</span>
+                      )}
+                      <span className="text-xs text-muted-foreground">{Object.keys(landmarks).length} landmarks</span>
+                    </div>
+                  </div>
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-border bg-secondary/20">
+                        <th className="px-4 py-2 text-left text-[10px] font-semibold text-muted-foreground uppercase">Landmark</th>
+                        <th className="px-4 py-2 text-center text-[10px] font-semibold text-muted-foreground uppercase">X</th>
+                        <th className="px-4 py-2 text-center text-[10px] font-semibold text-muted-foreground uppercase">Y</th>
+                        <th className="px-4 py-2 text-center text-[10px] font-semibold text-muted-foreground uppercase">Used In</th>
+                        <th className="px-4 py-2 text-center text-[10px] font-semibold text-muted-foreground uppercase">Source</th>
+                        <th className="px-4 py-2 text-center text-[10px] font-semibold text-muted-foreground uppercase">Actions</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {(Object.entries(landmarks) as [LandmarkId, Point2D][]).map(([lmId, pos]) => {
+                        const isEdited = editedLandmarks.has(lmId);
+                        const isUsed = computationResult.usedLandmarks.has(lmId);
+                        const usedInCount = MEASUREMENT_RULES.filter(r => r.requires.includes(lmId)).length;
+                        return (
+                          <tr key={lmId} className={cn("border-b border-border last:border-0 transition-colors", isEdited ? "bg-warning/5" : "hover:bg-secondary/10")}>
+                            <td className="px-4 py-2">
+                              <span className="text-sm font-medium text-foreground">{lmId}</span>
+                            </td>
+                            <td className="px-4 py-2">
+                              <input type="number" value={pos.x} step={0.5}
+                                onChange={e => handleLandmarkEdit(lmId, { x: Number(e.target.value), y: pos.y })}
+                                className="w-16 text-center text-xs font-mono bg-transparent border border-input rounded px-1.5 py-1 focus:ring-2 focus:ring-ring focus:outline-none"
+                              />
+                            </td>
+                            <td className="px-4 py-2">
+                              <input type="number" value={pos.y} step={0.5}
+                                onChange={e => handleLandmarkEdit(lmId, { x: pos.x, y: Number(e.target.value) })}
+                                className="w-16 text-center text-xs font-mono bg-transparent border border-input rounded px-1.5 py-1 focus:ring-2 focus:ring-ring focus:outline-none"
+                              />
+                            </td>
+                            <td className="px-4 py-2 text-center">
+                              <span className={cn("text-xs font-medium", isUsed ? "text-foreground" : "text-muted-foreground/40")}>
+                                {usedInCount} rules
+                              </span>
+                            </td>
+                            <td className="px-4 py-2 text-center">
+                              <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium",
+                                isEdited ? "bg-warning/10 text-warning" : "bg-success/10 text-success"
+                              )}>
+                                {isEdited ? "Doctor" : "AI"}
+                              </span>
+                            </td>
+                            <td className="px-4 py-2 text-center">
+                              {isEdited && (
+                                <button onClick={() => handleLandmarkReset(lmId)} className="rounded px-2 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/10 transition-colors">
+                                  Reset
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Skipped Rules */}
+                {computationResult.skippedRules.length > 0 && (
+                  <div className="stat-card border-dashed">
+                    <h4 className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1.5">
+                      <AlertTriangle className="h-3.5 w-3.5" /> Skipped Measurements ({computationResult.skippedRules.length})
+                    </h4>
+                    <p className="text-xs text-muted-foreground mb-3">These measurements could not be computed due to missing landmarks.</p>
+                    <div className="space-y-1">
+                      {computationResult.skippedRules.map(sr => {
+                        const rule = MEASUREMENT_RULES.find(r => r.id === sr.ruleId);
+                        return (
+                          <div key={sr.ruleId} className="flex items-center justify-between rounded px-3 py-1.5 bg-secondary/30">
+                            <span className="text-xs text-foreground">{rule?.name || sr.ruleId}</span>
+                            <span className="text-[10px] text-muted-foreground">needs: {sr.missing.join(", ")}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

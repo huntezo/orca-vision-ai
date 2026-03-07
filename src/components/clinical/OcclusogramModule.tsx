@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Grid3X3, Eye, EyeOff, Ruler, RotateCcw, Save, Download, Upload, Brain, AlertTriangle, CheckCircle, FileText, ChevronDown, ChevronUp, Edit2 } from "lucide-react";
+import { generateOcclusogramPDF, type OcclusogramReportData } from "@/lib/pdf-reports";
 
 // ─── Types ───
 
@@ -131,6 +132,16 @@ export function OcclusogramModule() {
   const [showReport, setShowReport] = useState(false);
   const [expandedSection, setExpandedSection] = useState<string | null>("space");
   const [saved, setSaved] = useState(false);
+
+  const handleExportPDF = useCallback(() => {
+    const reportData: OcclusogramReportData = {
+      patient: { name: "Sarah Johnson", id: "P-1001", age: "28y", gender: "Female", doctor: "Dr. Ahmad Hassan", caseId: "CASE-1001" },
+      upperTeeth: upperTeeth.map(t => ({ tooth: t.tooth, width: t.width, edited: t.edited })),
+      lowerTeeth: lowerTeeth.map(t => ({ tooth: t.tooth, width: t.width, edited: t.edited })),
+      upperAnalysis, lowerAnalysis, bolton,
+    };
+    generateOcclusogramPDF(reportData);
+  }, [upperTeeth, lowerTeeth, upperAnalysis, lowerAnalysis, bolton]);
 
   const upperAnalysis = useMemo(() => computeArchAnalysis(upperTeeth, upperPerimeter), [upperTeeth, upperPerimeter]);
   const lowerAnalysis = useMemo(() => computeArchAnalysis(lowerTeeth, lowerPerimeter), [lowerTeeth, lowerPerimeter]);
@@ -429,7 +440,7 @@ export function OcclusogramModule() {
               <FileText className="h-4 w-4 text-primary" />
               <h3 className="text-sm font-semibold text-foreground">Occlusogram Report</h3>
             </div>
-            <button className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors">
+            <button onClick={handleExportPDF} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors">
               <Download className="h-3 w-3" /> Export PDF
             </button>
           </div>

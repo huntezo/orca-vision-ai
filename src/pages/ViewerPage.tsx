@@ -328,6 +328,11 @@ export default function ViewerPage() {
             <Grid3X3 className="h-3.5 w-3.5" />
           </button>
           <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
+          {/* Split view toggle */}
+          <button onClick={() => setSplitView(!splitView)} className={cn("rounded p-1 transition-colors", splitView ? "text-[hsl(var(--viewer-accent))] bg-[hsl(var(--viewer-accent))]/10" : "text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30")} title="Split View">
+            <Columns className="h-3.5 w-3.5" />
+          </button>
+          <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
           {/* Actions */}
           <button className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Export"><Download className="h-3.5 w-3.5" /></button>
           <button className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Print"><Printer className="h-3.5 w-3.5" /></button>

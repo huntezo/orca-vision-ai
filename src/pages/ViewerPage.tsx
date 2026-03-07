@@ -1005,6 +1005,67 @@ export default function ViewerPage() {
           </div>
         </div>
       </div>
+      {/* Keyboard Shortcuts Overlay */}
+      {showShortcuts && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setShowShortcuts(false)}>
+          <div className="relative w-full max-w-lg rounded-xl border border-[hsl(var(--viewer-border))] bg-[hsl(var(--viewer-bg))] p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setShowShortcuts(false)} className="absolute right-4 top-4 rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] transition-colors">
+              <X className="h-4 w-4" />
+            </button>
+            <div className="mb-5 flex items-center gap-2">
+              <Keyboard className="h-5 w-5 text-[hsl(var(--viewer-accent))]" />
+              <h2 className="text-lg font-semibold text-[hsl(var(--viewer-fg))]">Keyboard Shortcuts</h2>
+            </div>
+            <div className="grid grid-cols-2 gap-x-8 gap-y-1 text-sm">
+              {[
+                ["Navigation", [
+                  ["↑ / ↓", "Zoom in / out"],
+                  ["← / →", "Brightness down / up"],
+                  ["R", "Rotate 90°"],
+                  ["I", "Invert colors"],
+                  ["Space", "Toggle pan tool"],
+                  ["Esc", "Reset to select"],
+                ]],
+                ["Toggles", [
+                  ["G", "Toggle grid"],
+                  ["L", "Toggle landmarks"],
+                  ["M", "Toggle measurements"],
+                  ["?", "Show/hide shortcuts"],
+                ]],
+                ["Tools (Number Keys)", [
+                  ["1", "Select"],
+                  ["2", "Pan"],
+                  ["3", "Point marker"],
+                  ["4", "Line"],
+                  ["5", "Arrow"],
+                  ["6", "Freehand"],
+                  ["7", "Circle"],
+                  ["8", "Rectangle"],
+                  ["9", "Distance"],
+                  ["0", "Angle"],
+                ]],
+                ["History", [
+                  ["Ctrl+Z", "Undo"],
+                  ["Ctrl+Shift+Z", "Redo"],
+                ]],
+              ].map(([section, shortcuts]) => (
+                <div key={section as string} className="mb-3">
+                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[hsl(var(--viewer-accent))]">{section as string}</h3>
+                  <div className="space-y-1.5">
+                    {(shortcuts as string[][]).map(([key, desc]) => (
+                      <div key={key} className="flex items-center justify-between gap-3">
+                        <kbd className="inline-flex min-w-[2rem] items-center justify-center rounded border border-[hsl(var(--viewer-border))] bg-[hsl(var(--viewer-border))]/20 px-1.5 py-0.5 font-mono text-xs text-[hsl(var(--viewer-fg))]">{key}</kbd>
+                        <span className="text-[hsl(var(--viewer-fg))]/70 text-right">{desc}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-center text-xs text-[hsl(var(--viewer-fg))]/40">Press <kbd className="rounded border border-[hsl(var(--viewer-border))] px-1 py-0.5 font-mono text-xs">?</kbd> or <kbd className="rounded border border-[hsl(var(--viewer-border))] px-1 py-0.5 font-mono text-xs">Esc</kbd> to close</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import {
   ZoomIn, ZoomOut, RotateCw, Move, Maximize, Sun, Contrast,
   MousePointer, Pencil, Ruler, Type, Undo, Redo, Trash2, Download,

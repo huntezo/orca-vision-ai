@@ -1,23 +1,102 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import {
   ZoomIn, ZoomOut, RotateCw, Move, Maximize, Sun, Contrast,
   MousePointer, Pencil, Ruler, Type, Undo, Redo, Trash2, Download,
-  Save, Upload, Minus
+  Save, Upload, Minus, FlipHorizontal, FlipVertical, Crosshair,
+  Circle, Square, Triangle, ArrowUpRight, PenTool, Eraser,
+  Image as ImageIcon, ChevronLeft, ChevronRight, Brain, CheckCircle,
+  AlertTriangle, Eye, EyeOff, Layers, Grid3X3, Info, Palette,
+  FileText, Printer, Share2, Settings, Clock
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Tool = "select" | "point" | "line" | "angle" | "text" | "pan";
+type Tool = "select" | "point" | "line" | "angle" | "text" | "pan" | "circle" | "rect" | "arrow" | "freehand" | "eraser" | "measure";
 
 interface Annotation {
   id: string;
-  type: "point" | "line" | "text";
+  type: "point" | "line" | "text" | "circle" | "rect" | "arrow" | "freehand";
   x: number;
   y: number;
   x2?: number;
   y2?: number;
   label?: string;
   color: string;
+  visible: boolean;
 }
+
+interface ImageSeries {
+  id: string;
+  name: string;
+  type: string;
+  date: string;
+  count: number;
+  thumbnail: string;
+  active: boolean;
+}
+
+interface Measurement {
+  name: string;
+  value: number;
+  unit: string;
+  reference: string;
+  status: "normal" | "warning" | "critical";
+}
+
+interface Landmark {
+  name: string;
+  x: number;
+  y: number;
+  confidence: number;
+}
+
+const mockSeries: ImageSeries[] = [
+  { id: "S1", name: "Lateral Ceph", type: "lateral_ceph", date: "2026-03-07", count: 1, thumbnail: "", active: true },
+  { id: "S2", name: "Frontal Ceph", type: "frontal_ceph", date: "2026-03-07", count: 1, thumbnail: "", active: false },
+  { id: "S3", name: "Panoramic", type: "panoramic", date: "2026-03-05", count: 1, thumbnail: "", active: false },
+  { id: "S4", name: "Periapical #14", type: "periapical", date: "2026-03-05", count: 3, thumbnail: "", active: false },
+  { id: "S5", name: "CBCT Axial", type: "cbct", date: "2026-03-01", count: 128, thumbnail: "", active: false },
+  { id: "S6", name: "CBCT Sagittal", type: "cbct", date: "2026-03-01", count: 128, thumbnail: "", active: false },
+  { id: "S7", name: "Bitewing R", type: "bitewing", date: "2026-02-28", count: 1, thumbnail: "", active: false },
+  { id: "S8", name: "Bitewing L", type: "bitewing", date: "2026-02-28", count: 1, thumbnail: "", active: false },
+];
+
+const mockMeasurements: Measurement[] = [
+  { name: "SNA", value: 82.3, unit: "°", reference: "82 ± 2", status: "normal" },
+  { name: "SNB", value: 79.2, unit: "°", reference: "80 ± 2", status: "normal" },
+  { name: "ANB", value: 3.1, unit: "°", reference: "2 ± 2", status: "normal" },
+  { name: "Facial Axis", value: 88.5, unit: "°", reference: "90 ± 3", status: "normal" },
+  { name: "Mandibular Plane", value: 24.8, unit: "°", reference: "26 ± 4", status: "normal" },
+  { name: "Jarabak Ratio", value: 64.8, unit: "%", reference: "62-65%", status: "normal" },
+  { name: "FMA", value: 28.4, unit: "°", reference: "25 ± 3", status: "warning" },
+  { name: "IMPA", value: 95.2, unit: "°", reference: "90 ± 5", status: "normal" },
+  { name: "Interincisal", value: 128.5, unit: "°", reference: "130 ± 6", status: "normal" },
+  { name: "U1 to NA", value: 4.2, unit: "mm", reference: "4 ± 1", status: "normal" },
+];
+
+const mockLandmarks: Landmark[] = [
+  { name: "Sella (S)", x: 245, y: 148, confidence: 0.97 },
+  { name: "Nasion (N)", x: 302, y: 128, confidence: 0.95 },
+  { name: "A Point", x: 328, y: 218, confidence: 0.93 },
+  { name: "B Point", x: 315, y: 298, confidence: 0.91 },
+  { name: "Pogonion (Pg)", x: 310, y: 328, confidence: 0.96 },
+  { name: "Menton (Me)", x: 298, y: 355, confidence: 0.94 },
+  { name: "Gonion (Go)", x: 178, y: 318, confidence: 0.92 },
+  { name: "Articulare (Ar)", x: 195, y: 155, confidence: 0.90 },
+  { name: "Porion (Po)", x: 185, y: 168, confidence: 0.89 },
+  { name: "Orbitale (Or)", x: 288, y: 178, confidence: 0.93 },
+  { name: "ANS", x: 330, y: 228, confidence: 0.91 },
+  { name: "PNS", x: 238, y: 228, confidence: 0.88 },
+  { name: "U1 Tip", x: 322, y: 255, confidence: 0.94 },
+  { name: "U1 Root", x: 310, y: 215, confidence: 0.90 },
+  { name: "L1 Tip", x: 318, y: 272, confidence: 0.93 },
+  { name: "L1 Root", x: 305, y: 310, confidence: 0.89 },
+];
+
+const measurementStatusStyles = {
+  normal: { bg: "bg-green-500/10", text: "text-green-400", dot: "bg-green-400" },
+  warning: { bg: "bg-amber-500/10", text: "text-amber-400", dot: "bg-amber-400" },
+  critical: { bg: "bg-red-500/10", text: "text-red-400", dot: "bg-red-400" },
+};
 
 export default function ViewerPage() {
   const [tool, setTool] = useState<Tool>("select");
@@ -26,161 +105,560 @@ export default function ViewerPage() {
   const [brightness, setBrightness] = useState(100);
   const [contrast, setContrast] = useState(100);
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
-  const [imageLoaded, setImageLoaded] = useState(false);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [imageLoaded, setImageLoaded] = useState(true);
+  const [activeSeries, setActiveSeries] = useState("S1");
+  const [seriesCollapsed, setSeriesCollapsed] = useState(false);
+  const [rightPanel, setRightPanel] = useState<"measurements" | "annotations" | "ai" | "info">("measurements");
+  const [showLandmarks, setShowLandmarks] = useState(true);
+  const [showMeasurementLines, setShowMeasurementLines] = useState(true);
+  const [showGrid, setShowGrid] = useState(false);
+  const [invertColors, setInvertColors] = useState(false);
+  const [annotationColor, setAnnotationColor] = useState("#00AAFF");
+  const [lineThickness, setLineThickness] = useState(2);
+  const [undoStack, setUndoStack] = useState<Annotation[][]>([]);
+  const [redoStack, setRedoStack] = useState<Annotation[][]>([]);
+  const [sliceIndex, setSliceIndex] = useState(1);
+  const [totalSlices] = useState(1);
 
-  const tools = [
-    { id: "select" as Tool, icon: MousePointer, label: "Select" },
-    { id: "point" as Tool, icon: Pencil, label: "Point" },
-    { id: "line" as Tool, icon: Minus, label: "Line" },
-    { id: "angle" as Tool, icon: Ruler, label: "Angle" },
-    { id: "text" as Tool, icon: Type, label: "Text" },
-    { id: "pan" as Tool, icon: Move, label: "Pan" },
+  const toolGroups = [
+    {
+      label: "Select",
+      tools: [
+        { id: "select" as Tool, icon: MousePointer, label: "Select" },
+        { id: "pan" as Tool, icon: Move, label: "Pan" },
+      ],
+    },
+    {
+      label: "Annotate",
+      tools: [
+        { id: "point" as Tool, icon: Crosshair, label: "Point Marker" },
+        { id: "line" as Tool, icon: Minus, label: "Line" },
+        { id: "arrow" as Tool, icon: ArrowUpRight, label: "Arrow" },
+        { id: "freehand" as Tool, icon: PenTool, label: "Freehand" },
+      ],
+    },
+    {
+      label: "Shapes",
+      tools: [
+        { id: "circle" as Tool, icon: Circle, label: "Circle / Ellipse" },
+        { id: "rect" as Tool, icon: Square, label: "Rectangle" },
+      ],
+    },
+    {
+      label: "Measure",
+      tools: [
+        { id: "measure" as Tool, icon: Ruler, label: "Distance" },
+        { id: "angle" as Tool, icon: Triangle, label: "Angle" },
+      ],
+    },
+    {
+      label: "Text",
+      tools: [
+        { id: "text" as Tool, icon: Type, label: "Text Label" },
+      ],
+    },
   ];
 
   const handleCanvasClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (tool === "point") {
+    if (tool === "point" || tool === "line" || tool === "circle" || tool === "rect" || tool === "arrow" || tool === "text" || tool === "measure") {
       const rect = e.currentTarget.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
+      setUndoStack((prev) => [...prev, annotations]);
+      setRedoStack([]);
       setAnnotations((prev) => [
         ...prev,
-        { id: `a-${Date.now()}`, type: "point", x, y, color: "#0066CC", label: `P${prev.length + 1}` },
+        { id: `a-${Date.now()}`, type: tool === "measure" ? "line" : tool === "arrow" ? "line" : tool as Annotation["type"], x, y, color: annotationColor, label: `${tool.charAt(0).toUpperCase()}${prev.length + 1}`, visible: true },
       ]);
     }
-  }, [tool]);
+  }, [tool, annotations, annotationColor]);
+
+  const handleUndo = () => {
+    if (undoStack.length > 0) {
+      setRedoStack((prev) => [...prev, annotations]);
+      setAnnotations(undoStack[undoStack.length - 1]);
+      setUndoStack((prev) => prev.slice(0, -1));
+    }
+  };
+
+  const handleRedo = () => {
+    if (redoStack.length > 0) {
+      setUndoStack((prev) => [...prev, annotations]);
+      setAnnotations(redoStack[redoStack.length - 1]);
+      setRedoStack((prev) => prev.slice(0, -1));
+    }
+  };
+
+  const patientInfo = {
+    name: "Sarah Johnson",
+    id: "P-1001",
+    dob: "1998-04-12",
+    gender: "Female",
+    study: "Lateral Cephalometric",
+    date: "2026-03-07",
+    physician: "Dr. Ahmad Hassan",
+    institution: "ORCA Dental Clinic",
+  };
 
   return (
-    <div className="flex h-[calc(100vh-7rem)] gap-0 -m-6">
-      {/* Left toolbar */}
-      <div className="flex w-14 flex-col items-center gap-1 border-r viewer-panel p-2">
-        {tools.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTool(t.id)}
-            className={cn(
-              "flex h-10 w-10 items-center justify-center rounded-lg transition-colors",
-              tool === t.id
-                ? "bg-viewer-accent/20 text-viewer-accent"
-                : "text-viewer-fg/60 hover:text-viewer-fg hover:bg-viewer-border/50"
-            )}
-            title={t.label}
-          >
-            <t.icon className="h-4 w-4" />
+    <div className="flex flex-col h-[calc(100vh-7rem)] -m-6 viewer-mode select-none">
+      {/* ═══ TOP HEADER BAR ═══ */}
+      <div className="flex items-center justify-between border-b border-[hsl(var(--viewer-border))] bg-[hsl(var(--viewer-panel))] px-3 py-1.5 shrink-0">
+        <div className="flex items-center gap-3">
+          <span className="text-[11px] font-semibold text-[hsl(var(--viewer-fg))]">{patientInfo.name}</span>
+          <span className="text-[10px] text-[hsl(var(--viewer-fg))]/50">ID: {patientInfo.id}</span>
+          <span className="h-3 w-px bg-[hsl(var(--viewer-border))]" />
+          <span className="text-[10px] text-[hsl(var(--viewer-fg))]/50">{patientInfo.study}</span>
+          <span className="text-[10px] text-[hsl(var(--viewer-fg))]/50">{patientInfo.date}</span>
+        </div>
+        <div className="flex items-center gap-1">
+          {/* Zoom controls */}
+          <button onClick={() => setZoom(Math.max(25, zoom - 25))} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors"><ZoomOut className="h-3.5 w-3.5" /></button>
+          <span className="text-[10px] font-mono font-medium text-[hsl(var(--viewer-fg))] w-10 text-center">{zoom}%</span>
+          <button onClick={() => setZoom(Math.min(400, zoom + 25))} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors"><ZoomIn className="h-3.5 w-3.5" /></button>
+          <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
+          <button onClick={() => setRotation((r) => (r + 90) % 360)} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Rotate"><RotateCw className="h-3.5 w-3.5" /></button>
+          <button onClick={() => setInvertColors(!invertColors)} className={cn("rounded p-1 transition-colors", invertColors ? "text-[hsl(var(--viewer-accent))] bg-[hsl(var(--viewer-accent))]/10" : "text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30")} title="Invert"><FlipVertical className="h-3.5 w-3.5" /></button>
+          <button onClick={() => { setZoom(100); setRotation(0); setBrightness(100); setContrast(100); setInvertColors(false); }} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Reset"><Maximize className="h-3.5 w-3.5" /></button>
+          <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
+          {/* Window / Level */}
+          <Sun className="h-3 w-3 text-[hsl(var(--viewer-fg))]/40" />
+          <input type="range" min={0} max={200} value={brightness} onChange={(e) => setBrightness(Number(e.target.value))} className="w-16 h-0.5 accent-[hsl(var(--viewer-accent))]" />
+          <Contrast className="h-3 w-3 text-[hsl(var(--viewer-fg))]/40 ml-2" />
+          <input type="range" min={0} max={200} value={contrast} onChange={(e) => setContrast(Number(e.target.value))} className="w-16 h-0.5 accent-[hsl(var(--viewer-accent))]" />
+          <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
+          {/* Toggle overlays */}
+          <button onClick={() => setShowLandmarks(!showLandmarks)} className={cn("rounded p-1 transition-colors", showLandmarks ? "text-[hsl(var(--viewer-accent))]" : "text-[hsl(var(--viewer-fg))]/30")} title="Landmarks">
+            <Crosshair className="h-3.5 w-3.5" />
           </button>
-        ))}
-        <div className="my-2 h-px w-8 bg-viewer-border" />
-        <button onClick={() => setAnnotations([])} className="flex h-10 w-10 items-center justify-center rounded-lg text-viewer-fg/60 hover:text-destructive transition-colors" title="Clear All">
-          <Trash2 className="h-4 w-4" />
-        </button>
-        <button className="flex h-10 w-10 items-center justify-center rounded-lg text-viewer-fg/60 hover:text-viewer-fg transition-colors" title="Save">
-          <Save className="h-4 w-4" />
-        </button>
-        <button className="flex h-10 w-10 items-center justify-center rounded-lg text-viewer-fg/60 hover:text-viewer-fg transition-colors" title="Export">
-          <Download className="h-4 w-4" />
-        </button>
+          <button onClick={() => setShowMeasurementLines(!showMeasurementLines)} className={cn("rounded p-1 transition-colors", showMeasurementLines ? "text-[hsl(var(--viewer-accent))]" : "text-[hsl(var(--viewer-fg))]/30")} title="Measurements">
+            <Ruler className="h-3.5 w-3.5" />
+          </button>
+          <button onClick={() => setShowGrid(!showGrid)} className={cn("rounded p-1 transition-colors", showGrid ? "text-[hsl(var(--viewer-accent))]" : "text-[hsl(var(--viewer-fg))]/30")} title="Grid">
+            <Grid3X3 className="h-3.5 w-3.5" />
+          </button>
+          <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
+          {/* Actions */}
+          <button className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Export"><Download className="h-3.5 w-3.5" /></button>
+          <button className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Print"><Printer className="h-3.5 w-3.5" /></button>
+          <button className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Share"><Share2 className="h-3.5 w-3.5" /></button>
+        </div>
       </div>
 
-      {/* Main viewer */}
-      <div className="flex-1 flex flex-col viewer-mode">
-        {/* Top controls */}
-        <div className="flex items-center justify-between border-b viewer-panel px-4 py-2">
-          <div className="flex items-center gap-2">
-            <button onClick={() => setZoom(Math.max(25, zoom - 25))} className="rounded p-1.5 text-viewer-fg/60 hover:text-viewer-fg hover:bg-viewer-border/50 transition-colors"><ZoomOut className="h-4 w-4" /></button>
-            <span className="text-xs font-medium text-viewer-fg w-12 text-center">{zoom}%</span>
-            <button onClick={() => setZoom(Math.min(400, zoom + 25))} className="rounded p-1.5 text-viewer-fg/60 hover:text-viewer-fg hover:bg-viewer-border/50 transition-colors"><ZoomIn className="h-4 w-4" /></button>
-            <div className="mx-2 h-4 w-px bg-viewer-border" />
-            <button onClick={() => setRotation((r) => (r + 90) % 360)} className="rounded p-1.5 text-viewer-fg/60 hover:text-viewer-fg hover:bg-viewer-border/50 transition-colors"><RotateCw className="h-4 w-4" /></button>
-            <button onClick={() => { setZoom(100); setRotation(0); setBrightness(100); setContrast(100); }} className="rounded p-1.5 text-viewer-fg/60 hover:text-viewer-fg hover:bg-viewer-border/50 transition-colors"><Maximize className="h-4 w-4" /></button>
+      {/* ═══ MAIN CONTENT AREA ═══ */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* ═══ LEFT: IMAGE SERIES PANEL ═══ */}
+        <div className={cn("shrink-0 border-r border-[hsl(var(--viewer-border))] bg-[hsl(var(--viewer-panel))] flex flex-col transition-all duration-200", seriesCollapsed ? "w-10" : "w-48")}>
+          <div className="flex items-center justify-between px-2 py-2 border-b border-[hsl(var(--viewer-border))]">
+            {!seriesCollapsed && <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">Series</span>}
+            <button onClick={() => setSeriesCollapsed(!seriesCollapsed)} className="rounded p-0.5 text-[hsl(var(--viewer-fg))]/40 hover:text-[hsl(var(--viewer-fg))] transition-colors">
+              {seriesCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
+            </button>
           </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <Sun className="h-3.5 w-3.5 text-viewer-fg/60" />
-              <input type="range" min={0} max={200} value={brightness} onChange={(e) => setBrightness(Number(e.target.value))} className="w-20 h-1 accent-viewer-accent" />
-            </div>
-            <div className="flex items-center gap-2">
-              <Contrast className="h-3.5 w-3.5 text-viewer-fg/60" />
-              <input type="range" min={0} max={200} value={contrast} onChange={(e) => setContrast(Number(e.target.value))} className="w-20 h-1 accent-viewer-accent" />
-            </div>
+
+          <div className="flex-1 overflow-y-auto py-1">
+            {mockSeries.map((series) => (
+              <button
+                key={series.id}
+                onClick={() => setActiveSeries(series.id)}
+                className={cn(
+                  "w-full text-left transition-colors",
+                  seriesCollapsed ? "p-1.5 flex justify-center" : "px-2 py-1.5",
+                  activeSeries === series.id
+                    ? "bg-[hsl(var(--viewer-accent))]/10 border-l-2 border-l-[hsl(var(--viewer-accent))]"
+                    : "hover:bg-[hsl(var(--viewer-border))]/20 border-l-2 border-l-transparent"
+                )}
+              >
+                {seriesCollapsed ? (
+                  <div className={cn("w-6 h-6 rounded bg-[hsl(var(--viewer-border))]/40 flex items-center justify-center", activeSeries === series.id && "ring-1 ring-[hsl(var(--viewer-accent))]")}>
+                    <ImageIcon className="h-3 w-3 text-[hsl(var(--viewer-fg))]/50" />
+                  </div>
+                ) : (
+                  <div className="flex items-start gap-2">
+                    <div className={cn("w-10 h-10 shrink-0 rounded bg-[hsl(var(--viewer-border))]/30 flex items-center justify-center", activeSeries === series.id && "ring-1 ring-[hsl(var(--viewer-accent))]")}>
+                      <ImageIcon className="h-4 w-4 text-[hsl(var(--viewer-fg))]/40" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className={cn("text-[10px] font-medium truncate", activeSeries === series.id ? "text-[hsl(var(--viewer-accent))]" : "text-[hsl(var(--viewer-fg))]")}>{series.name}</p>
+                      <p className="text-[9px] text-[hsl(var(--viewer-fg))]/40">{series.date}</p>
+                      <p className="text-[9px] text-[hsl(var(--viewer-fg))]/30">{series.count} {series.count > 1 ? "slices" : "image"}</p>
+                    </div>
+                  </div>
+                )}
+              </button>
+            ))}
           </div>
+
+          {/* Slice navigator */}
+          {!seriesCollapsed && totalSlices > 1 && (
+            <div className="px-2 py-2 border-t border-[hsl(var(--viewer-border))]">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[9px] text-[hsl(var(--viewer-fg))]/40">Slice</span>
+                <span className="text-[9px] font-mono text-[hsl(var(--viewer-fg))]">{sliceIndex}/{totalSlices}</span>
+              </div>
+              <input type="range" min={1} max={totalSlices} value={sliceIndex} onChange={(e) => setSliceIndex(Number(e.target.value))} className="w-full h-0.5 accent-[hsl(var(--viewer-accent))]" />
+            </div>
+          )}
         </div>
 
-        {/* Canvas area */}
-        <div
-          className="flex-1 flex items-center justify-center overflow-hidden relative cursor-crosshair"
-          onClick={handleCanvasClick}
-        >
-          {!imageLoaded ? (
-            <div className="text-center">
-              <label className="cursor-pointer group">
-                <div className="rounded-2xl border-2 border-dashed border-viewer-border p-16 hover:border-viewer-accent/50 transition-colors">
-                  <Upload className="h-12 w-12 mx-auto text-viewer-fg/30 group-hover:text-viewer-accent/60 transition-colors" />
-                  <p className="mt-4 text-sm text-viewer-fg/50">Upload a radiographic image</p>
-                  <p className="text-xs text-viewer-fg/30 mt-1">DICOM, PNG, JPG, WebP supported</p>
-                </div>
-                <input type="file" className="hidden" accept="image/*" onChange={() => setImageLoaded(true)} />
-              </label>
-            </div>
-          ) : (
+        {/* ═══ CENTER: VIEWER CANVAS ═══ */}
+        <div className="flex-1 flex flex-col relative bg-[hsl(var(--viewer-bg))]">
+          {/* Canvas */}
+          <div
+            className="flex-1 flex items-center justify-center overflow-hidden relative"
+            style={{ cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" }}
+            onClick={handleCanvasClick}
+          >
+            {/* Grid overlay */}
+            {showGrid && (
+              <div className="absolute inset-0 pointer-events-none" style={{
+                backgroundImage: `linear-gradient(hsl(var(--viewer-border) / 0.15) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--viewer-border) / 0.15) 1px, transparent 1px)`,
+                backgroundSize: "50px 50px",
+              }} />
+            )}
+
+            {/* Image area */}
             <div
               className="relative"
               style={{
                 transform: `scale(${zoom / 100}) rotate(${rotation}deg)`,
-                filter: `brightness(${brightness}%) contrast(${contrast}%)`,
-                transition: "transform 0.2s, filter 0.1s",
+                filter: `brightness(${brightness}%) contrast(${contrast}%) ${invertColors ? "invert(1)" : ""}`,
+                transition: "transform 0.2s ease, filter 0.15s ease",
               }}
             >
-              <div className="w-[600px] h-[500px] bg-viewer-border/20 rounded flex items-center justify-center">
-                <p className="text-viewer-fg/40 text-sm">Radiograph loaded</p>
+              <div className="w-[560px] h-[460px] rounded-sm overflow-hidden relative" style={{ background: "radial-gradient(ellipse at 55% 45%, hsl(var(--viewer-border) / 0.35) 0%, hsl(var(--viewer-bg)) 100%)" }}>
+                {/* Simulated radiograph structures */}
+                <svg viewBox="0 0 560 460" className="absolute inset-0 w-full h-full opacity-20">
+                  <ellipse cx="280" cy="200" rx="140" ry="180" fill="none" stroke="hsl(var(--viewer-fg))" strokeWidth="0.5" opacity="0.3" />
+                  <ellipse cx="300" cy="180" rx="60" ry="80" fill="none" stroke="hsl(var(--viewer-fg))" strokeWidth="0.3" opacity="0.2" />
+                  <path d="M 240 220 Q 280 380 320 340 Q 350 310 300 220" fill="none" stroke="hsl(var(--viewer-fg))" strokeWidth="0.4" opacity="0.25" />
+                  <line x1="200" y1="200" x2="350" y2="200" stroke="hsl(var(--viewer-fg))" strokeWidth="0.3" opacity="0.15" />
+                </svg>
+
+                {/* AI Landmark overlays */}
+                {showLandmarks && mockLandmarks.map((lm) => (
+                  <div key={lm.name} className="absolute" style={{ left: lm.x - 4, top: lm.y - 4 }}>
+                    <div className="h-2 w-2 rounded-full bg-[hsl(var(--viewer-accent))] ring-2 ring-[hsl(var(--viewer-accent))]/30 shadow-[0_0_6px_hsl(var(--viewer-accent)/0.4)]" />
+                    <span className="absolute left-3 -top-0.5 text-[8px] font-medium text-[hsl(var(--viewer-accent))] whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+                      {lm.name}
+                    </span>
+                  </div>
+                ))}
+
+                {/* Measurement lines between key landmarks */}
+                {showMeasurementLines && (
+                  <svg viewBox="0 0 560 460" className="absolute inset-0 w-full h-full pointer-events-none">
+                    {/* S-N line */}
+                    <line x1="245" y1="148" x2="302" y2="128" stroke="hsl(var(--viewer-accent))" strokeWidth="1" opacity="0.5" strokeDasharray="4 2" />
+                    {/* N-A line */}
+                    <line x1="302" y1="128" x2="328" y2="218" stroke="#FFA500" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
+                    {/* N-B line */}
+                    <line x1="302" y1="128" x2="315" y2="298" stroke="#FFA500" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
+                    {/* Go-Me */}
+                    <line x1="178" y1="318" x2="298" y2="355" stroke="#00FF88" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
+                    {/* Ar-Go */}
+                    <line x1="195" y1="155" x2="178" y2="318" stroke="#00FF88" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
+                  </svg>
+                )}
+
+                {/* User annotations */}
+                {annotations.filter(a => a.visible).map((a) => (
+                  <div key={a.id} className="absolute" style={{ left: a.x - 5, top: a.y - 5 }}>
+                    <div className="h-2.5 w-2.5 rounded-full border-2 shadow-[0_0_4px_rgba(0,170,255,0.5)]" style={{ borderColor: a.color, backgroundColor: `${a.color}33` }} />
+                    {a.label && (
+                      <span className="absolute left-4 -top-0.5 text-[8px] font-medium whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" style={{ color: a.color }}>{a.label}</span>
+                    )}
+                  </div>
+                ))}
               </div>
-              {/* Annotations overlay */}
-              {annotations.map((a) => (
-                <div
-                  key={a.id}
-                  className="absolute"
-                  style={{ left: a.x - 6, top: a.y - 6 }}
-                >
-                  <div className="h-3 w-3 rounded-full border-2 border-viewer-accent bg-viewer-accent/30" />
-                  {a.label && (
-                    <span className="absolute left-4 -top-1 text-[10px] font-medium text-viewer-accent whitespace-nowrap">{a.label}</span>
-                  )}
-                </div>
-              ))}
             </div>
-          )}
+
+            {/* Corner info overlays */}
+            <div className="absolute top-3 left-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 space-y-0.5 pointer-events-none">
+              <div>{patientInfo.name}</div>
+              <div>ID: {patientInfo.id}</div>
+              <div>{patientInfo.study}</div>
+            </div>
+            <div className="absolute top-3 right-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 text-right space-y-0.5 pointer-events-none">
+              <div>{patientInfo.date}</div>
+              <div>{patientInfo.institution}</div>
+              <div>W:{brightness} L:{contrast}</div>
+            </div>
+            <div className="absolute bottom-3 left-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 pointer-events-none">
+              Zoom: {zoom}% | Rot: {rotation}°
+            </div>
+            <div className="absolute bottom-3 right-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 pointer-events-none">
+              Slice: {sliceIndex}/{totalSlices}
+            </div>
+          </div>
+        </div>
+
+        {/* ═══ RIGHT: MEASUREMENTS & AI RESULTS PANEL ═══ */}
+        <div className="w-72 shrink-0 border-l border-[hsl(var(--viewer-border))] bg-[hsl(var(--viewer-panel))] flex flex-col overflow-hidden">
+          {/* Panel tabs */}
+          <div className="flex border-b border-[hsl(var(--viewer-border))] shrink-0">
+            {[
+              { id: "measurements" as const, icon: Ruler, label: "Measurements" },
+              { id: "annotations" as const, icon: Layers, label: "Annotations" },
+              { id: "ai" as const, icon: Brain, label: "AI" },
+              { id: "info" as const, icon: Info, label: "Info" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setRightPanel(tab.id)}
+                className={cn(
+                  "flex-1 flex items-center justify-center gap-1.5 py-2 text-[9px] font-semibold uppercase tracking-wider border-b-2 transition-colors",
+                  rightPanel === tab.id
+                    ? "border-[hsl(var(--viewer-accent))] text-[hsl(var(--viewer-accent))]"
+                    : "border-transparent text-[hsl(var(--viewer-fg))]/40 hover:text-[hsl(var(--viewer-fg))]/70"
+                )}
+              >
+                <tab.icon className="h-3 w-3" />
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Panel content */}
+          <div className="flex-1 overflow-y-auto">
+            {/* MEASUREMENTS PANEL */}
+            {rightPanel === "measurements" && (
+              <div className="p-3 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">Cephalometric</span>
+                  <span className="text-[9px] text-[hsl(var(--viewer-fg))]/30">{mockMeasurements.length} values</span>
+                </div>
+                <div className="space-y-1">
+                  {mockMeasurements.map((m) => {
+                    const ms = measurementStatusStyles[m.status];
+                    return (
+                      <div key={m.name} className={cn("flex items-center justify-between rounded-md px-2.5 py-1.5", ms.bg)}>
+                        <div className="flex items-center gap-2">
+                          <div className={cn("h-1.5 w-1.5 rounded-full", ms.dot)} />
+                          <span className="text-[10px] font-medium text-[hsl(var(--viewer-fg))]">{m.name}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className={cn("text-[11px] font-bold", ms.text)}>{m.value}{m.unit}</span>
+                          <span className="text-[8px] text-[hsl(var(--viewer-fg))]/30">{m.reference}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="border-t border-[hsl(var(--viewer-border))] pt-3">
+                  <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">Summary</span>
+                  <p className="mt-1.5 text-[10px] text-[hsl(var(--viewer-fg))]/70 leading-relaxed">
+                    Mild skeletal Class II pattern. SNA within normal limits. SNB slightly reduced. Balanced vertical proportions with Jarabak ratio of 64.8%.
+                  </p>
+                </div>
+
+                <div className="border-t border-[hsl(var(--viewer-border))] pt-3">
+                  <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">Jarabak Analysis</span>
+                  <div className="mt-2 rounded-md bg-[hsl(var(--viewer-border))]/20 p-3">
+                    <div className="flex justify-between text-[10px]">
+                      <span className="text-[hsl(var(--viewer-fg))]/60">Posterior Height</span>
+                      <span className="font-mono font-medium text-[hsl(var(--viewer-fg))]">77.4mm</span>
+                    </div>
+                    <div className="flex justify-between text-[10px] mt-1">
+                      <span className="text-[hsl(var(--viewer-fg))]/60">Anterior Height</span>
+                      <span className="font-mono font-medium text-[hsl(var(--viewer-fg))]">119.4mm</span>
+                    </div>
+                    <div className="h-px bg-[hsl(var(--viewer-border))] my-2" />
+                    <div className="flex justify-between text-[10px]">
+                      <span className="text-[hsl(var(--viewer-fg))]/60">Jarabak Ratio</span>
+                      <span className="font-mono font-bold text-green-400">64.8%</span>
+                    </div>
+                    <p className="mt-1.5 text-[9px] text-[hsl(var(--viewer-fg))]/40">Normal range: 62-65% (balanced growth pattern)</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ANNOTATIONS PANEL */}
+            {rightPanel === "annotations" && (
+              <div className="p-3 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">Annotations</span>
+                  <span className="text-[9px] text-[hsl(var(--viewer-fg))]/30">{annotations.length}</span>
+                </div>
+                {annotations.length === 0 ? (
+                  <div className="rounded-md bg-[hsl(var(--viewer-border))]/15 p-4 text-center">
+                    <Crosshair className="h-6 w-6 mx-auto text-[hsl(var(--viewer-fg))]/20 mb-2" />
+                    <p className="text-[10px] text-[hsl(var(--viewer-fg))]/40">No annotations yet</p>
+                    <p className="text-[9px] text-[hsl(var(--viewer-fg))]/25 mt-0.5">Select a tool below and click on the image</p>
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    {annotations.map((a) => (
+                      <div key={a.id} className="flex items-center justify-between rounded-md bg-[hsl(var(--viewer-border))]/20 px-2.5 py-2 group">
+                        <div className="flex items-center gap-2">
+                          <div className="h-2.5 w-2.5 rounded-full border" style={{ borderColor: a.color, backgroundColor: `${a.color}33` }} />
+                          <div>
+                            <p className="text-[10px] font-medium text-[hsl(var(--viewer-fg))]">{a.label}</p>
+                            <p className="text-[8px] text-[hsl(var(--viewer-fg))]/30 font-mono">({Math.round(a.x)}, {Math.round(a.y)})</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <button onClick={() => setAnnotations(prev => prev.map(p => p.id === a.id ? { ...p, visible: !p.visible } : p))} className="rounded p-1 text-[hsl(var(--viewer-fg))]/30 hover:text-[hsl(var(--viewer-fg))]">
+                            {a.visible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                          </button>
+                          <button onClick={() => { setUndoStack(prev => [...prev, annotations]); setAnnotations(prev => prev.filter(p => p.id !== a.id)); }} className="rounded p-1 text-[hsl(var(--viewer-fg))]/30 hover:text-red-400">
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* AI RESULTS PANEL */}
+            {rightPanel === "ai" && (
+              <div className="p-3 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">AI Analysis</span>
+                  <span className="flex items-center gap-1 text-[9px] font-medium text-green-400"><CheckCircle className="h-3 w-3" /> Complete</span>
+                </div>
+
+                <div className="rounded-md bg-[hsl(var(--viewer-border))]/20 p-2.5 space-y-1.5">
+                  <div className="flex justify-between text-[10px]"><span className="text-[hsl(var(--viewer-fg))]/50">Model</span><span className="font-mono text-[hsl(var(--viewer-fg))]">ceph-net-v2</span></div>
+                  <div className="flex justify-between text-[10px]"><span className="text-[hsl(var(--viewer-fg))]/50">Version</span><span className="font-mono text-[hsl(var(--viewer-fg))]">2.1.0</span></div>
+                  <div className="flex justify-between text-[10px]"><span className="text-[hsl(var(--viewer-fg))]/50">Time</span><span className="font-mono text-[hsl(var(--viewer-fg))]">1280ms</span></div>
+                  <div className="flex justify-between text-[10px]"><span className="text-[hsl(var(--viewer-fg))]/50">Confidence</span><span className="font-mono font-bold text-green-400">94%</span></div>
+                </div>
+
+                <div>
+                  <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">Landmarks ({mockLandmarks.length})</span>
+                  <div className="mt-1.5 space-y-0.5 max-h-40 overflow-y-auto">
+                    {mockLandmarks.map((lm) => (
+                      <div key={lm.name} className="flex items-center justify-between rounded px-2 py-1 hover:bg-[hsl(var(--viewer-border))]/20 transition-colors">
+                        <div className="flex items-center gap-1.5">
+                          <div className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--viewer-accent))]" />
+                          <span className="text-[9px] text-[hsl(var(--viewer-fg))]">{lm.name}</span>
+                        </div>
+                        <span className={cn("text-[9px] font-mono", lm.confidence >= 0.95 ? "text-green-400" : lm.confidence >= 0.90 ? "text-amber-400" : "text-red-400")}>
+                          {(lm.confidence * 100).toFixed(0)}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="border-t border-[hsl(var(--viewer-border))] pt-3">
+                  <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">Recommendations</span>
+                  <div className="mt-1.5 space-y-1.5">
+                    {["Review mandibular growth direction", "Monitor FMA — slightly elevated (28.4°)", "Consider CBCT if surgical planning needed"].map((r, i) => (
+                      <div key={i} className="flex items-start gap-1.5 text-[10px] text-[hsl(var(--viewer-fg))]/70">
+                        <AlertTriangle className="h-3 w-3 text-amber-400 shrink-0 mt-0.5" />
+                        <span>{r}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <button className="w-full rounded-md bg-[hsl(var(--viewer-accent))]/10 border border-[hsl(var(--viewer-accent))]/20 py-2 text-[10px] font-semibold text-[hsl(var(--viewer-accent))] hover:bg-[hsl(var(--viewer-accent))]/15 transition-colors flex items-center justify-center gap-1.5">
+                  <FileText className="h-3 w-3" /> Generate Report
+                </button>
+              </div>
+            )}
+
+            {/* INFO PANEL */}
+            {rightPanel === "info" && (
+              <div className="p-3 space-y-3">
+                <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">Patient Info</span>
+                <div className="space-y-2">
+                  {Object.entries(patientInfo).map(([key, value]) => (
+                    <div key={key} className="flex justify-between text-[10px]">
+                      <span className="text-[hsl(var(--viewer-fg))]/40 capitalize">{key.replace(/([A-Z])/g, " $1")}</span>
+                      <span className="text-[hsl(var(--viewer-fg))] font-medium">{value}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="border-t border-[hsl(var(--viewer-border))] pt-3">
+                  <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">DICOM Tags</span>
+                  <div className="mt-1.5 space-y-1 font-mono text-[9px]">
+                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0010,0010)</span><span className="text-[hsl(var(--viewer-fg))]/60">{patientInfo.name}</span></div>
+                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0010,0020)</span><span className="text-[hsl(var(--viewer-fg))]/60">{patientInfo.id}</span></div>
+                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0008,0060)</span><span className="text-[hsl(var(--viewer-fg))]/60">CR</span></div>
+                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0008,1030)</span><span className="text-[hsl(var(--viewer-fg))]/60">{patientInfo.study}</span></div>
+                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0028,0010)</span><span className="text-[hsl(var(--viewer-fg))]/60">2048</span></div>
+                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0028,0011)</span><span className="text-[hsl(var(--viewer-fg))]/60">1680</span></div>
+                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0028,0100)</span><span className="text-[hsl(var(--viewer-fg))]/60">16</span></div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Right panel */}
-      <div className="w-64 border-l viewer-panel overflow-y-auto">
-        <div className="p-4 border-b border-viewer-border">
-          <h3 className="text-xs font-semibold text-viewer-fg uppercase tracking-wider">Annotations</h3>
-        </div>
-        <div className="p-4">
-          {annotations.length === 0 ? (
-            <p className="text-xs text-viewer-fg/40">No annotations yet. Select a tool and click on the image.</p>
-          ) : (
-            <div className="space-y-2">
-              {annotations.map((a) => (
-                <div key={a.id} className="flex items-center justify-between rounded-lg bg-viewer-border/30 px-3 py-2">
-                  <div>
-                    <p className="text-xs font-medium text-viewer-fg">{a.label}</p>
-                    <p className="text-[10px] text-viewer-fg/50">({Math.round(a.x)}, {Math.round(a.y)})</p>
-                  </div>
+      {/* ═══ BOTTOM: ANNOTATION TOOLBAR ═══ */}
+      <div className="shrink-0 border-t border-[hsl(var(--viewer-border))] bg-[hsl(var(--viewer-panel))] px-3 py-1.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-0.5">
+            {toolGroups.map((group, gi) => (
+              <div key={group.label} className="flex items-center">
+                {gi > 0 && <span className="mx-1.5 h-5 w-px bg-[hsl(var(--viewer-border))]" />}
+                {group.tools.map((t) => (
                   <button
-                    onClick={() => setAnnotations((prev) => prev.filter((p) => p.id !== a.id))}
-                    className="text-viewer-fg/40 hover:text-destructive transition-colors"
+                    key={t.id}
+                    onClick={() => setTool(t.id)}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[10px] font-medium transition-colors",
+                      tool === t.id
+                        ? "bg-[hsl(var(--viewer-accent))]/15 text-[hsl(var(--viewer-accent))]"
+                        : "text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30"
+                    )}
+                    title={t.label}
                   >
-                    <Trash2 className="h-3 w-3" />
+                    <t.icon className="h-3.5 w-3.5" />
+                    <span className="hidden lg:inline">{t.label}</span>
                   </button>
-                </div>
-              ))}
+                ))}
+              </div>
+            ))}
+          </div>
+
+          {/* Right toolbar controls */}
+          <div className="flex items-center gap-2">
+            {/* Color picker */}
+            <div className="flex items-center gap-1.5">
+              <Palette className="h-3 w-3 text-[hsl(var(--viewer-fg))]/40" />
+              <div className="flex gap-0.5">
+                {["#00AAFF", "#FF4444", "#00FF88", "#FFaa00", "#FF66FF", "#FFFFFF"].map((c) => (
+                  <button
+                    key={c}
+                    onClick={() => setAnnotationColor(c)}
+                    className={cn("h-4 w-4 rounded-full border transition-transform", annotationColor === c ? "scale-125 border-[hsl(var(--viewer-fg))]" : "border-[hsl(var(--viewer-border))] hover:scale-110")}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </div>
             </div>
-          )}
-        </div>
-        <div className="p-4 border-t border-viewer-border">
-          <h3 className="text-xs font-semibold text-viewer-fg uppercase tracking-wider mb-3">Measurements</h3>
-          <p className="text-xs text-viewer-fg/40">Run AI analysis to generate measurements.</p>
+
+            <span className="h-5 w-px bg-[hsl(var(--viewer-border))]" />
+
+            {/* Line thickness */}
+            <div className="flex items-center gap-1">
+              <span className="text-[9px] text-[hsl(var(--viewer-fg))]/40">Thickness</span>
+              <select value={lineThickness} onChange={(e) => setLineThickness(Number(e.target.value))} className="rounded bg-[hsl(var(--viewer-border))]/30 border-0 px-1.5 py-0.5 text-[10px] text-[hsl(var(--viewer-fg))] focus:ring-0">
+                <option value={1}>1px</option>
+                <option value={2}>2px</option>
+                <option value={3}>3px</option>
+                <option value={4}>4px</option>
+              </select>
+            </div>
+
+            <span className="h-5 w-px bg-[hsl(var(--viewer-border))]" />
+
+            {/* Undo/Redo */}
+            <button onClick={handleUndo} disabled={undoStack.length === 0} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] disabled:text-[hsl(var(--viewer-fg))]/15 transition-colors" title="Undo"><Undo className="h-3.5 w-3.5" /></button>
+            <button onClick={handleRedo} disabled={redoStack.length === 0} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] disabled:text-[hsl(var(--viewer-fg))]/15 transition-colors" title="Redo"><Redo className="h-3.5 w-3.5" /></button>
+            <button onClick={() => { setUndoStack(prev => [...prev, annotations]); setAnnotations([]); }} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-red-400 transition-colors" title="Clear All"><Trash2 className="h-3.5 w-3.5" /></button>
+            <button className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] transition-colors" title="Save"><Save className="h-3.5 w-3.5" /></button>
+          </div>
         </div>
       </div>
     </div>

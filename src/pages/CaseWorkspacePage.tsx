@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { CaseWorkspaceTabs, type ClinicalTab } from "@/components/clinical/CaseWorkspaceTabs";
 import { PatientSummaryCard } from "@/components/clinical/PatientSummaryCard";
@@ -13,8 +13,9 @@ import { SuperimpositionModule } from "@/components/clinical/SuperimpositionModu
 import { TimelapseModule } from "@/components/clinical/TimelapseModule";
 import { TracingOverlayControls } from "@/components/clinical/TracingOverlayControls";
 import { getCaseById, SAMPLE_CASES } from "@/lib/case-data";
-import { buildMeasurementResults, generateDiagnosis, generateTreatmentSuggestions, generateSampleMeasurements } from "@/lib/ceph-engine";
-import { ArrowLeft, Crosshair, Upload, Brain, Eye, EyeOff, Ruler } from "lucide-react";
+import { generateDiagnosis, generateTreatmentSuggestions } from "@/lib/ceph-engine";
+import { computeAllMeasurements, generateSampleLandmarks, type LandmarkSet, type LandmarkId, type Point2D, MEASUREMENT_RULES } from "@/lib/ceph-math";
+import { ArrowLeft, Crosshair, Upload, Brain, Eye, EyeOff, Ruler, RefreshCw, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
 
@@ -24,9 +25,36 @@ export default function CaseWorkspacePage() {
   const [activeTab, setActiveTab] = useState<ClinicalTab>("case");
 
   const caseData = getCaseById(id || "CASE-1001") || SAMPLE_CASES[0];
-  const measurements = useMemo(() => buildMeasurementResults(generateSampleMeasurements()), []);
+
+  // ─── Landmark-driven computation with recalculation ───
+  const [landmarks, setLandmarks] = useState<LandmarkSet>(() => generateSampleLandmarks());
+  const [editedLandmarks, setEditedLandmarks] = useState<Set<LandmarkId>>(new Set());
+
+  const computationResult = useMemo(() => computeAllMeasurements(landmarks), [landmarks]);
+  const measurements = computationResult.measurements;
   const findings = useMemo(() => generateDiagnosis(measurements), [measurements]);
   const suggestions = useMemo(() => generateTreatmentSuggestions(findings), [findings]);
+
+  /** Called when doctor moves a landmark — triggers full recalculation */
+  const handleLandmarkEdit = useCallback((landmarkId: LandmarkId, newPos: Point2D) => {
+    setLandmarks(prev => ({ ...prev, [landmarkId]: newPos }));
+    setEditedLandmarks(prev => new Set(prev).add(landmarkId));
+  }, []);
+
+  /** Reset a landmark to its AI-original position */
+  const handleLandmarkReset = useCallback((landmarkId: LandmarkId) => {
+    const original = generateSampleLandmarks();
+    if (original[landmarkId]) {
+      setLandmarks(prev => ({ ...prev, [landmarkId]: original[landmarkId]! }));
+      setEditedLandmarks(prev => { const s = new Set(prev); s.delete(landmarkId); return s; });
+    }
+  }, []);
+
+  /** Reset all landmarks to AI originals */
+  const handleResetAll = useCallback(() => {
+    setLandmarks(generateSampleLandmarks());
+    setEditedLandmarks(new Set());
+  }, []);
 
   // Analysis mode switching
   const [analysisMode, setAnalysisMode] = useState<"table" | "chart" | "profilogram" | "landmarks">("table");

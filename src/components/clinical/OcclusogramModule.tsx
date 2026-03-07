@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Grid3X3, Eye, EyeOff, Ruler, RotateCcw, Save, Download, Upload, Brain, AlertTriangle, CheckCircle, FileText, ChevronDown, ChevronUp, Edit2 } from "lucide-react";
 import { generateOcclusogramPDF, type OcclusogramReportData } from "@/lib/pdf-reports";
+import { useSaveToothMeasurements, useSaveReport } from "@/hooks/use-case-persistence";
 
 // ─── Types ───
 
@@ -162,7 +163,13 @@ export function OcclusogramModule() {
     setLowerPerimeter(68.0);
   };
 
-  const handleSave = () => { setSaved(true); setTimeout(() => setSaved(false), 2000); };
+  const saveToothMeasurements = useSaveToothMeasurements();
+  const saveReport = useSaveReport();
+
+  const handleSave = async () => {
+    await saveToothMeasurements("CASE-1001", upperTeeth, lowerTeeth, upperAnalysis, lowerAnalysis);
+    setSaved(true); setTimeout(() => setSaved(false), 2000);
+  };
 
   const editedCount = [...upperTeeth, ...lowerTeeth].filter(t => t.edited).length;
 

@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Upload, Sun, Contrast, Save, RotateCcw, Download, Ruler, Crosshair, Brain, FileText, ChevronDown, ChevronUp, CheckCircle, AlertTriangle, XCircle, Edit2, Check, X } from "lucide-react";
 import { generateFacialPDF, type FacialReportData } from "@/lib/pdf-reports";
+import { useSaveFacialMeasurements, useSaveReport } from "@/hooks/use-case-persistence";
 
 // ─── Types ───
 
@@ -172,7 +173,15 @@ export function SoftTissueModule() {
   const saveEdit = (id: string) => { updateMeasurement(id, editValue); setEditingId(null); };
 
   const resetAll = () => { setMeasurements(initialMeasurements); };
-  const handleSave = () => { setSaved(true); setTimeout(() => setSaved(false), 2000); };
+  const saveFacialMeasurements = useSaveFacialMeasurements();
+  const saveReport = useSaveReport();
+
+  const handleSave = async () => {
+    await saveFacialMeasurements("CASE-1001", measurements.map(m => ({
+      name: m.name, value: m.value, unit: m.unit, category: m.category, edited: m.edited,
+    })));
+    setSaved(true); setTimeout(() => setSaved(false), 2000);
+  };
 
   const editedCount = measurements.filter(m => m.edited).length;
 

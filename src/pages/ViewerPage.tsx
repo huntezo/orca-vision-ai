@@ -385,6 +385,7 @@ export default function ViewerPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [zoom, brightness, handleZoom, handleBrightness, handleUndo, handleRedo]);
 
+  const patientInfo = {
     name: "Sarah Johnson",
     id: "P-1001",
     dob: "1998-04-12",

@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import {
   ZoomIn, ZoomOut, RotateCw, Move, Maximize, Sun, Contrast,
   MousePointer, Pencil, Ruler, Type, Undo, Redo, Trash2, Download,
@@ -241,6 +241,7 @@ export default function ViewerPage() {
     if (file) loadImageFile(file);
   }, [loadImageFile]);
 
+
   const toolGroups = [
     {
       label: "Select",
@@ -309,6 +310,80 @@ export default function ViewerPage() {
       setRedoStack((prev) => prev.slice(0, -1));
     }
   };
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const toolMap: Record<string, Tool> = {
+      "1": "select", "2": "pan", "3": "point", "4": "line",
+      "5": "arrow", "6": "freehand", "7": "circle", "8": "rect",
+      "9": "measure", "0": "angle",
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+
+      switch (e.key) {
+        case "ArrowUp":
+          e.preventDefault();
+          handleZoom(Math.min(400, zoom + 25));
+          break;
+        case "ArrowDown":
+          e.preventDefault();
+          handleZoom(Math.max(25, zoom - 25));
+          break;
+        case "ArrowRight":
+          e.preventDefault();
+          handleBrightness(Math.min(200, brightness + 10));
+          break;
+        case "ArrowLeft":
+          e.preventDefault();
+          handleBrightness(Math.max(0, brightness - 10));
+          break;
+        case "r":
+        case "R":
+          setRotation((r) => (r + 90) % 360);
+          break;
+        case "g":
+        case "G":
+          setShowGrid((v) => !v);
+          break;
+        case " ":
+          e.preventDefault();
+          setTool((t) => t === "pan" ? "select" : "pan");
+          break;
+        case "l":
+        case "L":
+          setShowLandmarks((v) => !v);
+          break;
+        case "m":
+        case "M":
+          setShowMeasurementLines((v) => !v);
+          break;
+        case "i":
+        case "I":
+          setInvertColors((v) => !v);
+          break;
+        case "z":
+          if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            if (e.shiftKey) handleRedo();
+            else handleUndo();
+          }
+          break;
+        case "Escape":
+          setTool("select");
+          break;
+        default:
+          if (toolMap[e.key]) {
+            setTool(toolMap[e.key]);
+          }
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [zoom, brightness, handleZoom, handleBrightness, handleUndo, handleRedo]);
 
   const patientInfo = {
     name: "Sarah Johnson",

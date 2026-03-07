@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Users, Calendar, ImageIcon, Brain, FlaskConical,
-  Settings, Shield, Bell, ChevronLeft, ChevronRight,
-  Activity, Database, Server, FileText, HelpCircle,
-  Stethoscope, UserCog, BarChart3, Cpu
+  Settings, Shield, ChevronLeft, ChevronRight,
+  Activity, Database, Server, FileText,
+  Stethoscope, UserCog, BarChart3, Cpu, FolderOpen, Map
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +13,6 @@ interface NavItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   badge?: string;
-  children?: NavItem[];
 }
 
 const doctorNav: NavItem[] = [
@@ -24,6 +23,7 @@ const doctorNav: NavItem[] = [
   { title: "AI Analysis", href: "/app/analysis", icon: Brain },
   { title: "Reports", href: "/app/reports", icon: FileText },
   { title: "3D Visualization", href: "/app/3d", icon: Cpu },
+  { title: "Case Workspace", href: "/app/cases/CASE-1001", icon: FolderOpen, badge: "New" },
 ];
 
 const researchNav: NavItem[] = [
@@ -37,6 +37,7 @@ const adminNav: NavItem[] = [
   { title: "Overview", href: "/admin", icon: Shield },
   { title: "Users", href: "/admin/users", icon: UserCog },
   { title: "AI Providers", href: "/admin/providers", icon: Server },
+  { title: "AI Mapping", href: "/admin/ai-mapping", icon: Map },
   { title: "Analytics", href: "/admin/analytics", icon: BarChart3 },
   { title: "Edge Nodes", href: "/admin/edge-nodes", icon: Cpu },
   { title: "System", href: "/admin/system", icon: Settings },
@@ -46,7 +47,7 @@ export function AppSidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
 
-  const isActive = (href: string) => location.pathname === href;
+  const isActive = (href: string) => location.pathname === href || (href.includes("/cases/") && location.pathname.startsWith("/app/cases/"));
 
   const renderSection = (title: string, items: NavItem[]) => (
     <div className="mb-6">
@@ -96,7 +97,7 @@ export function AppSidebar() {
             </div>
             <div>
               <span className="text-sm font-bold text-foreground">ORCA</span>
-              <span className="ml-1 text-xs font-medium text-muted-foreground">Medical AI</span>
+              <span className="ml-1 text-xs font-medium text-muted-foreground">Dental AI</span>
             </div>
           </Link>
         )}

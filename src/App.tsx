@@ -13,7 +13,8 @@ import AppointmentsPage from "./pages/AppointmentsPage";
 import ViewerPage from "./pages/ViewerPage";
 import AnalysisPage from "./pages/AnalysisPage";
 import ReportsPage from "./pages/ReportsPage";
-import Visualization3DPage from "./pages/Visualization3DPage";
+import { lazy, Suspense } from "react";
+const Visualization3DPage = lazy(() => import("./pages/Visualization3DPage"));
 import AIProvidersPage from "./pages/AIProvidersPage";
 import ResearchPage from "./pages/ResearchPage";
 import AdminPage from "./pages/AdminPage";
@@ -41,7 +42,7 @@ const App = () => (
             <Route path="viewer" element={<ViewerPage />} />
             <Route path="analysis" element={<AnalysisPage />} />
             <Route path="reports" element={<ReportsPage />} />
-            <Route path="3d" element={<Visualization3DPage />} />
+            <Route path="3d" element={<Suspense fallback={<div className="p-6">Loading 3D viewer...</div>}><Visualization3DPage /></Suspense>} />
           </Route>
 
           {/* Research */}

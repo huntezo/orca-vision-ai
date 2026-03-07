@@ -397,135 +397,228 @@ export default function ViewerPage() {
         </div>
 
         {/* ═══ CENTER: VIEWER CANVAS ═══ */}
-        <div
-          className="flex-1 flex flex-col relative bg-[hsl(var(--viewer-bg))]"
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-        >
-          {/* Drag overlay */}
-          {isDragging && (
-            <div className="absolute inset-0 z-50 flex items-center justify-center bg-[hsl(var(--viewer-bg))]/90 border-2 border-dashed border-[hsl(var(--viewer-accent))] m-4 rounded-lg pointer-events-none">
-              <div className="text-center">
-                <Upload className="h-10 w-10 mx-auto mb-2 text-[hsl(var(--viewer-accent))]" />
-                <p className="text-sm font-medium text-[hsl(var(--viewer-accent))]">Drop image to load</p>
-                <p className="text-[10px] text-[hsl(var(--viewer-fg))]/40 mt-1">JPEG, PNG, BMP, TIFF supported</p>
+        <div className={cn("flex-1 flex relative", splitView ? "flex-row" : "flex-col")}>
+          {/* ── PRIMARY PANE ── */}
+          <div
+            className={cn(
+              "flex flex-col relative bg-[hsl(var(--viewer-bg))]",
+              splitView ? "flex-1 border-r border-[hsl(var(--viewer-border))]" : "flex-1"
+            )}
+            onClick={() => setActivePane("left")}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+          >
+            {/* Active pane indicator */}
+            {splitView && (
+              <div className={cn(
+                "absolute top-0 left-0 right-0 h-0.5 z-20 transition-colors",
+                activePane === "left" ? "bg-[hsl(var(--viewer-accent))]" : "bg-transparent"
+              )} />
+            )}
+            {splitView && (
+              <div className="absolute top-2 left-2 z-20 text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded bg-[hsl(var(--viewer-panel))]/80 text-[hsl(var(--viewer-fg))]/50">
+                Primary
+              </div>
+            )}
+
+            {/* Drag overlay */}
+            {isDragging && (
+              <div className="absolute inset-0 z-50 flex items-center justify-center bg-[hsl(var(--viewer-bg))]/90 border-2 border-dashed border-[hsl(var(--viewer-accent))] m-4 rounded-lg pointer-events-none">
+                <div className="text-center">
+                  <Upload className="h-10 w-10 mx-auto mb-2 text-[hsl(var(--viewer-accent))]" />
+                  <p className="text-sm font-medium text-[hsl(var(--viewer-accent))]">Drop image to load</p>
+                  <p className="text-[10px] text-[hsl(var(--viewer-fg))]/40 mt-1">JPEG, PNG, BMP, TIFF supported</p>
+                </div>
+              </div>
+            )}
+
+            {/* Canvas */}
+            <div
+              className="flex-1 flex items-center justify-center overflow-hidden relative"
+              style={{ cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" }}
+              onClick={handleCanvasClick}
+            >
+              {showGrid && (
+                <div className="absolute inset-0 pointer-events-none" style={{
+                  backgroundImage: `linear-gradient(hsl(var(--viewer-border) / 0.15) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--viewer-border) / 0.15) 1px, transparent 1px)`,
+                  backgroundSize: "50px 50px",
+                }} />
+              )}
+
+              {!imageLoaded ? (
+                <div className="flex flex-col items-center justify-center text-center p-8">
+                  <div className="w-24 h-24 rounded-2xl border-2 border-dashed border-[hsl(var(--viewer-border))] flex items-center justify-center mb-4 hover:border-[hsl(var(--viewer-accent))] transition-colors">
+                    <Upload className="h-8 w-8 text-[hsl(var(--viewer-fg))]/20" />
+                  </div>
+                  <p className="text-sm font-medium text-[hsl(var(--viewer-fg))]/50 mb-1">No image loaded</p>
+                  <p className="text-[11px] text-[hsl(var(--viewer-fg))]/30 mb-4 max-w-[280px]">
+                    Drag and drop a radiograph image here, or click to browse
+                  </p>
+                  <label className="cursor-pointer px-4 py-1.5 rounded-md text-[11px] font-medium bg-[hsl(var(--viewer-accent))]/10 text-[hsl(var(--viewer-accent))] hover:bg-[hsl(var(--viewer-accent))]/20 transition-colors">
+                    Browse Files
+                    <input type="file" accept="image/*" className="hidden" onChange={handleFileInput} />
+                  </label>
+                </div>
+              ) : (
+                <div
+                  className="relative"
+                  style={{
+                    transform: `scale(${zoom / 100}) rotate(${rotation}deg)`,
+                    filter: `brightness(${brightness}%) contrast(${contrast}%) ${invertColors ? "invert(1)" : ""}`,
+                    transition: "transform 0.2s ease, filter 0.15s ease",
+                  }}
+                >
+                  <div className="rounded-sm overflow-hidden relative" style={{ width: splitView ? imageSize.width * 0.75 : imageSize.width, height: splitView ? imageSize.height * 0.75 : imageSize.height }}>
+                    {imageSrc ? (
+                      <img src={imageSrc} alt="Radiograph" className="absolute inset-0 w-full h-full object-contain" draggable={false} />
+                    ) : (
+                      <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 55% 45%, hsl(var(--viewer-border) / 0.35) 0%, hsl(var(--viewer-bg)) 100%)" }}>
+                        <svg viewBox="0 0 560 460" className="absolute inset-0 w-full h-full opacity-20">
+                          <ellipse cx="280" cy="200" rx="140" ry="180" fill="none" stroke="hsl(var(--viewer-fg))" strokeWidth="0.5" opacity="0.3" />
+                          <ellipse cx="300" cy="180" rx="60" ry="80" fill="none" stroke="hsl(var(--viewer-fg))" strokeWidth="0.3" opacity="0.2" />
+                          <path d="M 240 220 Q 280 380 320 340 Q 350 310 300 220" fill="none" stroke="hsl(var(--viewer-fg))" strokeWidth="0.4" opacity="0.25" />
+                          <line x1="200" y1="200" x2="350" y2="200" stroke="hsl(var(--viewer-fg))" strokeWidth="0.3" opacity="0.15" />
+                        </svg>
+                      </div>
+                    )}
+
+                    {showLandmarks && mockLandmarks.map((lm) => (
+                      <div key={lm.name} className="absolute" style={{ left: lm.x - 4, top: lm.y - 4 }}>
+                        <div className="h-2 w-2 rounded-full bg-[hsl(var(--viewer-accent))] ring-2 ring-[hsl(var(--viewer-accent))]/30 shadow-[0_0_6px_hsl(var(--viewer-accent)/0.4)]" />
+                        <span className="absolute left-3 -top-0.5 text-[8px] font-medium text-[hsl(var(--viewer-accent))] whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">{lm.name}</span>
+                      </div>
+                    ))}
+
+                    {showMeasurementLines && (
+                      <svg viewBox="0 0 560 460" className="absolute inset-0 w-full h-full pointer-events-none">
+                        <line x1="245" y1="148" x2="302" y2="128" stroke="hsl(var(--viewer-accent))" strokeWidth="1" opacity="0.5" strokeDasharray="4 2" />
+                        <line x1="302" y1="128" x2="328" y2="218" stroke="#FFA500" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
+                        <line x1="302" y1="128" x2="315" y2="298" stroke="#FFA500" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
+                        <line x1="178" y1="318" x2="298" y2="355" stroke="#00FF88" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
+                        <line x1="195" y1="155" x2="178" y2="318" stroke="#00FF88" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
+                      </svg>
+                    )}
+
+                    {annotations.filter(a => a.visible).map((a) => (
+                      <div key={a.id} className="absolute" style={{ left: a.x - 5, top: a.y - 5 }}>
+                        <div className="h-2.5 w-2.5 rounded-full border-2 shadow-[0_0_4px_rgba(0,170,255,0.5)]" style={{ borderColor: a.color, backgroundColor: `${a.color}33` }} />
+                        {a.label && <span className="absolute left-4 -top-0.5 text-[8px] font-medium whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" style={{ color: a.color }}>{a.label}</span>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Corner info overlays */}
+              <div className="absolute top-3 left-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 space-y-0.5 pointer-events-none" style={{ top: splitView ? "1.75rem" : "0.75rem" }}>
+                <div>{patientInfo.name}</div>
+                <div>ID: {patientInfo.id}</div>
+                <div>{patientInfo.study}</div>
+              </div>
+              <div className="absolute top-3 right-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 text-right space-y-0.5 pointer-events-none">
+                <div>{patientInfo.date}</div>
+                <div>{patientInfo.institution}</div>
+                <div>W:{brightness} L:{contrast}</div>
+              </div>
+              <div className="absolute bottom-3 left-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 pointer-events-none">
+                Zoom: {zoom}% | Rot: {rotation}°
+              </div>
+              <div className="absolute bottom-3 right-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 pointer-events-none">
+                Slice: {sliceIndex}/{totalSlices}
+              </div>
+            </div>
+          </div>
+
+          {/* ── SPLIT VIEW: SECONDARY PANE ── */}
+          {splitView && (
+            <div
+              className="flex-1 flex flex-col relative bg-[hsl(var(--viewer-bg))]"
+              onClick={() => setActivePane("right")}
+              onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setSplitIsDragging(true); }}
+              onDragLeave={(e) => { e.preventDefault(); e.stopPropagation(); setSplitIsDragging(false); }}
+              onDrop={handleSplitDrop}
+            >
+              {/* Active pane indicator */}
+              <div className={cn(
+                "absolute top-0 left-0 right-0 h-0.5 z-20 transition-colors",
+                activePane === "right" ? "bg-[hsl(var(--viewer-accent))]" : "bg-transparent"
+              )} />
+              <div className="absolute top-2 left-2 z-20 flex items-center gap-2">
+                <span className="text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded bg-[hsl(var(--viewer-panel))]/80 text-[hsl(var(--viewer-fg))]/50">
+                  Comparison
+                </span>
+                {splitImageLoaded && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setSplitImageSrc(null); setSplitImageLoaded(false); }}
+                    className="p-0.5 rounded bg-[hsl(var(--viewer-panel))]/80 text-[hsl(var(--viewer-fg))]/40 hover:text-[hsl(var(--viewer-fg))] transition-colors"
+                    title="Clear comparison image"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+
+              {/* Split pane controls */}
+              <div className="absolute top-2 right-2 z-20 flex items-center gap-1">
+                <button onClick={() => setSplitZoom(Math.max(25, splitZoom - 25))} className="rounded p-0.5 bg-[hsl(var(--viewer-panel))]/80 text-[hsl(var(--viewer-fg))]/40 hover:text-[hsl(var(--viewer-fg))] transition-colors"><ZoomOut className="h-3 w-3" /></button>
+                <span className="text-[9px] font-mono text-[hsl(var(--viewer-fg))]/50 w-8 text-center">{splitZoom}%</span>
+                <button onClick={() => setSplitZoom(Math.min(400, splitZoom + 25))} className="rounded p-0.5 bg-[hsl(var(--viewer-panel))]/80 text-[hsl(var(--viewer-fg))]/40 hover:text-[hsl(var(--viewer-fg))] transition-colors"><ZoomIn className="h-3 w-3" /></button>
+              </div>
+
+              {/* Drag overlay */}
+              {splitIsDragging && (
+                <div className="absolute inset-0 z-50 flex items-center justify-center bg-[hsl(var(--viewer-bg))]/90 border-2 border-dashed border-[hsl(var(--viewer-accent))] m-4 rounded-lg pointer-events-none">
+                  <div className="text-center">
+                    <Upload className="h-10 w-10 mx-auto mb-2 text-[hsl(var(--viewer-accent))]" />
+                    <p className="text-sm font-medium text-[hsl(var(--viewer-accent))]">Drop comparison image</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Split canvas */}
+              <div className="flex-1 flex items-center justify-center overflow-hidden relative">
+                {!splitImageLoaded ? (
+                  <div className="flex flex-col items-center justify-center text-center p-8">
+                    <div className="w-20 h-20 rounded-2xl border-2 border-dashed border-[hsl(var(--viewer-border))] flex items-center justify-center mb-3 hover:border-[hsl(var(--viewer-accent))] transition-colors">
+                      <Upload className="h-6 w-6 text-[hsl(var(--viewer-fg))]/20" />
+                    </div>
+                    <p className="text-xs font-medium text-[hsl(var(--viewer-fg))]/50 mb-1">Drop comparison image</p>
+                    <p className="text-[10px] text-[hsl(var(--viewer-fg))]/30 mb-3 max-w-[220px]">
+                      Load a second image to compare side-by-side
+                    </p>
+                    <label className="cursor-pointer px-3 py-1 rounded-md text-[10px] font-medium bg-[hsl(var(--viewer-accent))]/10 text-[hsl(var(--viewer-accent))] hover:bg-[hsl(var(--viewer-accent))]/20 transition-colors">
+                      Browse Files
+                      <input type="file" accept="image/*" className="hidden" onChange={handleSplitFileInput} />
+                    </label>
+                  </div>
+                ) : (
+                  <div
+                    className="relative"
+                    style={{
+                      transform: `scale(${splitZoom / 100})`,
+                      filter: `brightness(${splitBrightness}%) contrast(${splitContrast}%)`,
+                      transition: "transform 0.2s ease, filter 0.15s ease",
+                    }}
+                  >
+                    <div className="rounded-sm overflow-hidden relative" style={{ width: splitImageSize.width * 0.75, height: splitImageSize.height * 0.75 }}>
+                      <img src={splitImageSrc!} alt="Comparison" className="absolute inset-0 w-full h-full object-contain" draggable={false} />
+                    </div>
+                  </div>
+                )}
+
+                {/* Split pane bottom controls */}
+                {splitImageLoaded && (
+                  <div className="absolute bottom-3 left-3 right-3 flex items-center gap-2 pointer-events-auto">
+                    <Sun className="h-2.5 w-2.5 text-[hsl(var(--viewer-fg))]/30 shrink-0" />
+                    <input type="range" min={0} max={200} value={splitBrightness} onChange={(e) => setSplitBrightness(Number(e.target.value))} className="flex-1 h-0.5 accent-[hsl(var(--viewer-accent))]" />
+                    <Contrast className="h-2.5 w-2.5 text-[hsl(var(--viewer-fg))]/30 shrink-0" />
+                    <input type="range" min={0} max={200} value={splitContrast} onChange={(e) => setSplitContrast(Number(e.target.value))} className="flex-1 h-0.5 accent-[hsl(var(--viewer-accent))]" />
+                  </div>
+                )}
               </div>
             </div>
           )}
-
-          {/* Canvas */}
-          <div
-            className="flex-1 flex items-center justify-center overflow-hidden relative"
-            style={{ cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" }}
-            onClick={handleCanvasClick}
-          >
-            {/* Grid overlay */}
-            {showGrid && (
-              <div className="absolute inset-0 pointer-events-none" style={{
-                backgroundImage: `linear-gradient(hsl(var(--viewer-border) / 0.15) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--viewer-border) / 0.15) 1px, transparent 1px)`,
-                backgroundSize: "50px 50px",
-              }} />
-            )}
-
-            {!imageLoaded ? (
-              /* Drop zone / upload prompt */
-              <div className="flex flex-col items-center justify-center text-center p-8">
-                <div className="w-24 h-24 rounded-2xl border-2 border-dashed border-[hsl(var(--viewer-border))] flex items-center justify-center mb-4 hover:border-[hsl(var(--viewer-accent))] transition-colors">
-                  <Upload className="h-8 w-8 text-[hsl(var(--viewer-fg))]/20" />
-                </div>
-                <p className="text-sm font-medium text-[hsl(var(--viewer-fg))]/50 mb-1">No image loaded</p>
-                <p className="text-[11px] text-[hsl(var(--viewer-fg))]/30 mb-4 max-w-[280px]">
-                  Drag and drop a radiograph image here, or click to browse
-                </p>
-                <label className="cursor-pointer px-4 py-1.5 rounded-md text-[11px] font-medium bg-[hsl(var(--viewer-accent))]/10 text-[hsl(var(--viewer-accent))] hover:bg-[hsl(var(--viewer-accent))]/20 transition-colors">
-                  Browse Files
-                  <input type="file" accept="image/*" className="hidden" onChange={handleFileInput} />
-                </label>
-              </div>
-            ) : (
-              /* Image area */
-              <div
-                className="relative"
-                style={{
-                  transform: `scale(${zoom / 100}) rotate(${rotation}deg)`,
-                  filter: `brightness(${brightness}%) contrast(${contrast}%) ${invertColors ? "invert(1)" : ""}`,
-                  transition: "transform 0.2s ease, filter 0.15s ease",
-                }}
-              >
-                <div className="rounded-sm overflow-hidden relative" style={{ width: imageSize.width, height: imageSize.height }}>
-                  {/* Real image */}
-                  {imageSrc ? (
-                    <img
-                      src={imageSrc}
-                      alt="Radiograph"
-                      className="absolute inset-0 w-full h-full object-contain"
-                      draggable={false}
-                    />
-                  ) : (
-                    /* Fallback simulated radiograph */
-                    <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 55% 45%, hsl(var(--viewer-border) / 0.35) 0%, hsl(var(--viewer-bg)) 100%)" }}>
-                      <svg viewBox="0 0 560 460" className="absolute inset-0 w-full h-full opacity-20">
-                        <ellipse cx="280" cy="200" rx="140" ry="180" fill="none" stroke="hsl(var(--viewer-fg))" strokeWidth="0.5" opacity="0.3" />
-                        <ellipse cx="300" cy="180" rx="60" ry="80" fill="none" stroke="hsl(var(--viewer-fg))" strokeWidth="0.3" opacity="0.2" />
-                        <path d="M 240 220 Q 280 380 320 340 Q 350 310 300 220" fill="none" stroke="hsl(var(--viewer-fg))" strokeWidth="0.4" opacity="0.25" />
-                        <line x1="200" y1="200" x2="350" y2="200" stroke="hsl(var(--viewer-fg))" strokeWidth="0.3" opacity="0.15" />
-                      </svg>
-                    </div>
-                  )}
-
-                  {/* AI Landmark overlays */}
-                  {showLandmarks && mockLandmarks.map((lm) => (
-                    <div key={lm.name} className="absolute" style={{ left: lm.x - 4, top: lm.y - 4 }}>
-                      <div className="h-2 w-2 rounded-full bg-[hsl(var(--viewer-accent))] ring-2 ring-[hsl(var(--viewer-accent))]/30 shadow-[0_0_6px_hsl(var(--viewer-accent)/0.4)]" />
-                      <span className="absolute left-3 -top-0.5 text-[8px] font-medium text-[hsl(var(--viewer-accent))] whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-                        {lm.name}
-                      </span>
-                    </div>
-                  ))}
-
-                  {/* Measurement lines */}
-                  {showMeasurementLines && (
-                    <svg viewBox="0 0 560 460" className="absolute inset-0 w-full h-full pointer-events-none">
-                      <line x1="245" y1="148" x2="302" y2="128" stroke="hsl(var(--viewer-accent))" strokeWidth="1" opacity="0.5" strokeDasharray="4 2" />
-                      <line x1="302" y1="128" x2="328" y2="218" stroke="#FFA500" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
-                      <line x1="302" y1="128" x2="315" y2="298" stroke="#FFA500" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
-                      <line x1="178" y1="318" x2="298" y2="355" stroke="#00FF88" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
-                      <line x1="195" y1="155" x2="178" y2="318" stroke="#00FF88" strokeWidth="1" opacity="0.4" strokeDasharray="4 2" />
-                    </svg>
-                  )}
-
-                  {/* User annotations */}
-                  {annotations.filter(a => a.visible).map((a) => (
-                    <div key={a.id} className="absolute" style={{ left: a.x - 5, top: a.y - 5 }}>
-                      <div className="h-2.5 w-2.5 rounded-full border-2 shadow-[0_0_4px_rgba(0,170,255,0.5)]" style={{ borderColor: a.color, backgroundColor: `${a.color}33` }} />
-                      {a.label && (
-                        <span className="absolute left-4 -top-0.5 text-[8px] font-medium whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" style={{ color: a.color }}>{a.label}</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Corner info overlays */}
-            <div className="absolute top-3 left-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 space-y-0.5 pointer-events-none">
-              <div>{patientInfo.name}</div>
-              <div>ID: {patientInfo.id}</div>
-              <div>{patientInfo.study}</div>
-            </div>
-            <div className="absolute top-3 right-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 text-right space-y-0.5 pointer-events-none">
-              <div>{patientInfo.date}</div>
-              <div>{patientInfo.institution}</div>
-              <div>W:{brightness} L:{contrast}</div>
-            </div>
-            <div className="absolute bottom-3 left-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 pointer-events-none">
-              Zoom: {zoom}% | Rot: {rotation}°
-            </div>
-            <div className="absolute bottom-3 right-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 pointer-events-none">
-              Slice: {sliceIndex}/{totalSlices}
-            </div>
-          </div>
         </div>
 
         {/* ═══ RIGHT: MEASUREMENTS & AI RESULTS PANEL ═══ */}

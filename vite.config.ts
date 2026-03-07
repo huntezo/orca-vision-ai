@@ -19,7 +19,12 @@ export default defineConfig(({ mode }) => ({
     },
   },
   optimizeDeps: {
-    include: ["@react-three/fiber", "@react-three/drei", "three", "react-reconciler/constants"],
-    force: true,
+    include: [
+      "@react-three/fiber",
+      "@react-three/drei",
+      "three",
+      "react-reconciler",
+      "react-reconciler/constants",
+    ],
   },
 }));

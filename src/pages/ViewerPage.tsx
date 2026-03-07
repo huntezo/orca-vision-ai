@@ -116,6 +116,7 @@ export default function ViewerPage() {
   const [showMeasurementLines, setShowMeasurementLines] = useState(true);
   const [showGrid, setShowGrid] = useState(false);
   const [invertColors, setInvertColors] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
   const [annotationColor, setAnnotationColor] = useState("#00AAFF");
   const [lineThickness, setLineThickness] = useState(2);
   const [undoStack, setUndoStack] = useState<Annotation[][]>([]);

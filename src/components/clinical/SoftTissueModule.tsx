@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Upload, Sun, Contrast, Save, RotateCcw, Download, Ruler, Crosshair, Brain, FileText, ChevronDown, ChevronUp, CheckCircle, AlertTriangle, XCircle, Edit2, Check, X } from "lucide-react";
+import { generateFacialPDF, type FacialReportData } from "@/lib/pdf-reports";
 
 // ─── Types ───
 
@@ -146,6 +147,18 @@ export function SoftTissueModule() {
   const diagnosis = useMemo(() => generateFacialDiagnosis(measurements), [measurements]);
   const problemCount = diagnosis.filter(d => d.severity !== "normal").length;
 
+  const handleExportPDF = useCallback(() => {
+    const reportData: FacialReportData = {
+      patient: { name: "Sarah Johnson", id: "P-1001", age: "28y", gender: "Female", doctor: "Dr. Ahmad Hassan", caseId: "CASE-1001" },
+      measurements: measurements.map(m => ({
+        name: m.name, value: m.value, unit: m.unit, normalDisplay: m.normalDisplay,
+        category: m.category, status: getStatus(m.value, m.normalMin, m.normalMax), edited: m.edited,
+      })),
+      diagnosis: diagnosis.map(d => ({ finding: d.finding, severity: d.severity, details: d.details })),
+    };
+    generateFacialPDF(reportData);
+  }, [measurements, diagnosis]);
+
   const filteredMeasurements = useMemo(() => {
     if (filterCategory === "all") return measurements;
     return measurements.filter(m => m.category === filterCategory);
@@ -267,7 +280,7 @@ export function SoftTissueModule() {
               <button onClick={() => setShowReport(!showReport)} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors">
                 <FileText className="h-3 w-3" /> {showReport ? "Hide" : "Show"} Report
               </button>
-              <button className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors ml-auto">
+              <button onClick={handleExportPDF} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors ml-auto">
                 <Download className="h-3 w-3" /> Export Report
               </button>
             </div>
@@ -391,7 +404,7 @@ export function SoftTissueModule() {
               <FileText className="h-4 w-4 text-primary" />
               <h3 className="text-sm font-semibold text-foreground">Facial Analysis Report</h3>
             </div>
-            <button className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors">
+            <button onClick={handleExportPDF} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors">
               <Download className="h-3 w-3" /> Export PDF
             </button>
           </div>

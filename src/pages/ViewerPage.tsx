@@ -9,6 +9,7 @@ import {
   FileText, Printer, Share2, Settings, Clock, Columns, X, Link2, Unlink2, Keyboard
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { parseDicomFile, dicomToImageDataUrl, type DicomMetadata } from "@/lib/dicom-utils";
 
 type Tool = "select" | "point" | "line" | "angle" | "text" | "pan" | "circle" | "rect" | "arrow" | "freehand" | "eraser" | "measure";
 
@@ -133,6 +134,7 @@ export default function ViewerPage() {
   const [splitIsDragging, setSplitIsDragging] = useState(false);
   const [activePane, setActivePane] = useState<"left" | "right">("left");
   const [syncPanes, setSyncPanes] = useState(true);
+  const [dicomMetadata, setDicomMetadata] = useState<DicomMetadata | null>(null);
 
   const handleZoom = useCallback((newZoom: number) => {
     setZoom(newZoom);
@@ -165,7 +167,35 @@ export default function ViewerPage() {
   }, [splitView, syncPanes]);
 
   const loadSplitImageFile = useCallback((file: File) => {
-    if (!file.type.startsWith("image/")) return;
+    const isDicom = file.name.toLowerCase().endsWith(".dcm") || file.type === "application/dicom";
+    if (!isDicom && !file.type.startsWith("image/")) return;
+
+    if (isDicom) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const arrayBuffer = e.target?.result as ArrayBuffer;
+          const { metadata, dataSet } = parseDicomFile(arrayBuffer);
+          const dataUrl = dicomToImageDataUrl(dataSet, metadata);
+          const img = new window.Image();
+          img.onload = () => {
+            const maxW = 600, maxH = 550;
+            let w = img.width, h = img.height;
+            if (w > maxW) { h = h * (maxW / w); w = maxW; }
+            if (h > maxH) { w = w * (maxH / h); h = maxH; }
+            setSplitImageSize({ width: Math.round(w), height: Math.round(h) });
+            setSplitImageSrc(dataUrl);
+            setSplitImageLoaded(true);
+          };
+          img.src = dataUrl;
+        } catch (err) {
+          console.error("Failed to parse DICOM for split pane:", err);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (e) => {
       const src = e.target?.result as string;
@@ -198,7 +228,38 @@ export default function ViewerPage() {
   }, [loadSplitImageFile]);
 
   const loadImageFile = useCallback((file: File) => {
-    if (!file.type.startsWith("image/")) return;
+    const isDicom = file.name.toLowerCase().endsWith(".dcm") || file.type === "application/dicom";
+    if (!isDicom && !file.type.startsWith("image/")) return;
+
+    if (isDicom) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const arrayBuffer = e.target?.result as ArrayBuffer;
+          const { metadata, dataSet } = parseDicomFile(arrayBuffer);
+          const dataUrl = dicomToImageDataUrl(dataSet, metadata);
+          setDicomMetadata(metadata);
+          const img = new window.Image();
+          img.onload = () => {
+            const maxW = 800, maxH = 650;
+            let w = img.width, h = img.height;
+            if (w > maxW) { h = h * (maxW / w); w = maxW; }
+            if (h > maxH) { w = w * (maxH / h); h = maxH; }
+            setImageSize({ width: Math.round(w), height: Math.round(h) });
+            setImageSrc(dataUrl);
+            setImageLoaded(true);
+            setRightPanel("info");
+          };
+          img.src = dataUrl;
+        } catch (err) {
+          console.error("Failed to parse DICOM:", err);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      return;
+    }
+
+    setDicomMetadata(null);
     const reader = new FileReader();
     reader.onload = (e) => {
       const src = e.target?.result as string;
@@ -573,7 +634,7 @@ export default function ViewerPage() {
                   </p>
                   <label className="cursor-pointer px-4 py-1.5 rounded-md text-[11px] font-medium bg-[hsl(var(--viewer-accent))]/10 text-[hsl(var(--viewer-accent))] hover:bg-[hsl(var(--viewer-accent))]/20 transition-colors">
                     Browse Files
-                    <input type="file" accept="image/*" className="hidden" onChange={handleFileInput} />
+                    <input type="file" accept="image/*,.dcm" className="hidden" onChange={handleFileInput} />
                   </label>
                 </div>
               ) : (
@@ -628,13 +689,14 @@ export default function ViewerPage() {
 
               {/* Corner info overlays */}
               <div className="absolute top-3 left-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 space-y-0.5 pointer-events-none" style={{ top: splitView ? "1.75rem" : "0.75rem" }}>
-                <div>{patientInfo.name}</div>
-                <div>ID: {patientInfo.id}</div>
-                <div>{patientInfo.study}</div>
+                <div>{dicomMetadata?.patientName || patientInfo.name}</div>
+                <div>ID: {dicomMetadata?.patientId || patientInfo.id}</div>
+                <div>{dicomMetadata?.studyDescription || patientInfo.study}</div>
+                {dicomMetadata && <div>{dicomMetadata.modality} • {dicomMetadata.columns}×{dicomMetadata.rows}</div>}
               </div>
               <div className="absolute top-3 right-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 text-right space-y-0.5 pointer-events-none">
-                <div>{patientInfo.date}</div>
-                <div>{patientInfo.institution}</div>
+                <div>{dicomMetadata?.studyDate || patientInfo.date}</div>
+                <div>{dicomMetadata?.institution || patientInfo.institution}</div>
                 <div>W:{brightness} L:{contrast}</div>
               </div>
               <div className="absolute bottom-3 left-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 pointer-events-none">
@@ -705,7 +767,7 @@ export default function ViewerPage() {
                     </p>
                     <label className="cursor-pointer px-3 py-1 rounded-md text-[10px] font-medium bg-[hsl(var(--viewer-accent))]/10 text-[hsl(var(--viewer-accent))] hover:bg-[hsl(var(--viewer-accent))]/20 transition-colors">
                       Browse Files
-                      <input type="file" accept="image/*" className="hidden" onChange={handleSplitFileInput} />
+                      <input type="file" accept="image/*,.dcm" className="hidden" onChange={handleSplitFileInput} />
                     </label>
                   </div>
                 ) : (
@@ -910,28 +972,77 @@ export default function ViewerPage() {
 
             {/* INFO PANEL */}
             {rightPanel === "info" && (
-              <div className="p-3 space-y-3">
-                <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">Patient Info</span>
-                <div className="space-y-2">
-                  {Object.entries(patientInfo).map(([key, value]) => (
-                    <div key={key} className="flex justify-between text-[10px]">
-                      <span className="text-[hsl(var(--viewer-fg))]/40 capitalize">{key.replace(/([A-Z])/g, " $1")}</span>
-                      <span className="text-[hsl(var(--viewer-fg))] font-medium">{value}</span>
+              <div className="p-3 space-y-3 overflow-y-auto max-h-full">
+                {dicomMetadata ? (
+                  <>
+                    <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">DICOM Patient Info</span>
+                    <div className="space-y-1.5">
+                      {[
+                        ["Patient", dicomMetadata.patientName || "—"],
+                        ["Patient ID", dicomMetadata.patientId || "—"],
+                        ["Study Date", dicomMetadata.studyDate || "—"],
+                        ["Study", dicomMetadata.studyDescription || "—"],
+                        ["Series", dicomMetadata.seriesDescription || "—"],
+                        ["Modality", dicomMetadata.modality || "—"],
+                        ["Institution", dicomMetadata.institution || "—"],
+                      ].map(([label, value]) => (
+                        <div key={label} className="flex justify-between text-[10px]">
+                          <span className="text-[hsl(var(--viewer-fg))]/40">{label}</span>
+                          <span className="text-[hsl(var(--viewer-fg))] font-medium max-w-[60%] text-right truncate">{value}</span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-                <div className="border-t border-[hsl(var(--viewer-border))] pt-3">
-                  <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">DICOM Tags</span>
-                  <div className="mt-1.5 space-y-1 font-mono text-[9px]">
-                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0010,0010)</span><span className="text-[hsl(var(--viewer-fg))]/60">{patientInfo.name}</span></div>
-                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0010,0020)</span><span className="text-[hsl(var(--viewer-fg))]/60">{patientInfo.id}</span></div>
-                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0008,0060)</span><span className="text-[hsl(var(--viewer-fg))]/60">CR</span></div>
-                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0008,1030)</span><span className="text-[hsl(var(--viewer-fg))]/60">{patientInfo.study}</span></div>
-                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0028,0010)</span><span className="text-[hsl(var(--viewer-fg))]/60">2048</span></div>
-                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0028,0011)</span><span className="text-[hsl(var(--viewer-fg))]/60">1680</span></div>
-                    <div className="flex justify-between"><span className="text-[hsl(var(--viewer-fg))]/30">(0028,0100)</span><span className="text-[hsl(var(--viewer-fg))]/60">16</span></div>
-                  </div>
-                </div>
+                    <div className="border-t border-[hsl(var(--viewer-border))] pt-3">
+                      <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">Image Properties</span>
+                      <div className="mt-1.5 space-y-1.5">
+                        {[
+                          ["Dimensions", `${dicomMetadata.columns} × ${dicomMetadata.rows}`],
+                          ["Bits Allocated", `${dicomMetadata.bitsAllocated}`],
+                          ["Bits Stored", `${dicomMetadata.bitsStored}`],
+                          ["Photometric", dicomMetadata.photometricInterpretation || "—"],
+                          ["Samples/Pixel", `${dicomMetadata.samplesPerPixel}`],
+                          ["Window Center", `${dicomMetadata.windowCenter}`],
+                          ["Window Width", `${dicomMetadata.windowWidth}`],
+                          ["Rescale Slope", `${dicomMetadata.rescaleSlope}`],
+                          ["Rescale Intercept", `${dicomMetadata.rescaleIntercept}`],
+                        ].map(([label, value]) => (
+                          <div key={label} className="flex justify-between text-[10px]">
+                            <span className="text-[hsl(var(--viewer-fg))]/40">{label}</span>
+                            <span className="text-[hsl(var(--viewer-fg))]/80 font-mono">{value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="border-t border-[hsl(var(--viewer-border))] pt-3">
+                      <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">All DICOM Tags ({dicomMetadata.allTags.length})</span>
+                      <div className="mt-1.5 space-y-1 font-mono text-[9px] max-h-64 overflow-y-auto">
+                        {dicomMetadata.allTags.map((t) => (
+                          <div key={t.tag} className="flex gap-2 items-start">
+                            <span className="text-[hsl(var(--viewer-accent))]/50 shrink-0">{t.tag}</span>
+                            <span className="text-[hsl(var(--viewer-fg))]/30 shrink-0 hidden xl:inline">{t.name !== t.tag ? t.name : ""}</span>
+                            <span className="text-[hsl(var(--viewer-fg))]/60 ml-auto text-right truncate max-w-[50%]">{t.value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">Patient Info</span>
+                    <div className="space-y-2">
+                      {Object.entries(patientInfo).map(([key, value]) => (
+                        <div key={key} className="flex justify-between text-[10px]">
+                          <span className="text-[hsl(var(--viewer-fg))]/40 capitalize">{key.replace(/([A-Z])/g, " $1")}</span>
+                          <span className="text-[hsl(var(--viewer-fg))] font-medium">{value}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="border-t border-[hsl(var(--viewer-border))] pt-3">
+                      <span className="text-[9px] font-bold text-[hsl(var(--viewer-fg))]/60 uppercase tracking-widest">DICOM Tags</span>
+                      <p className="mt-2 text-[10px] text-[hsl(var(--viewer-fg))]/40 italic">Load a .dcm file to see parsed DICOM metadata</p>
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>

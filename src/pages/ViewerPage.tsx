@@ -246,6 +246,14 @@ export default function ViewerPage() {
           const { metadata, dataSet } = parseDicomFile(arrayBuffer);
           const dataUrl = dicomToImageDataUrl(dataSet, metadata);
           setDicomMetadata(metadata);
+          setDicomDataSet(dataSet);
+          // Store default WC/WW from file (or auto-calculated)
+          const initialWC = metadata.windowCenter || 0;
+          const initialWW = metadata.windowWidth || 0;
+          setDicomWC(initialWC);
+          setDicomWW(initialWW);
+          setDefaultDicomWC(initialWC);
+          setDefaultDicomWW(initialWW);
           const img = new window.Image();
           img.onload = () => {
             const maxW = 800, maxH = 650;

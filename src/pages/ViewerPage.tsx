@@ -689,13 +689,14 @@ export default function ViewerPage() {
 
               {/* Corner info overlays */}
               <div className="absolute top-3 left-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 space-y-0.5 pointer-events-none" style={{ top: splitView ? "1.75rem" : "0.75rem" }}>
-                <div>{patientInfo.name}</div>
-                <div>ID: {patientInfo.id}</div>
-                <div>{patientInfo.study}</div>
+                <div>{dicomMetadata?.patientName || patientInfo.name}</div>
+                <div>ID: {dicomMetadata?.patientId || patientInfo.id}</div>
+                <div>{dicomMetadata?.studyDescription || patientInfo.study}</div>
+                {dicomMetadata && <div>{dicomMetadata.modality} • {dicomMetadata.columns}×{dicomMetadata.rows}</div>}
               </div>
               <div className="absolute top-3 right-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 text-right space-y-0.5 pointer-events-none">
-                <div>{patientInfo.date}</div>
-                <div>{patientInfo.institution}</div>
+                <div>{dicomMetadata?.studyDate || patientInfo.date}</div>
+                <div>{dicomMetadata?.institution || patientInfo.institution}</div>
                 <div>W:{brightness} L:{contrast}</div>
               </div>
               <div className="absolute bottom-3 left-3 text-[9px] font-mono text-[hsl(var(--viewer-fg))]/30 pointer-events-none">

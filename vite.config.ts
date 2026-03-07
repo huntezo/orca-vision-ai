@@ -18,4 +18,8 @@ export default defineConfig(({ mode }) => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  optimizeDeps: {
+    // Avoid stale prebundled cache issues for R3F/Three in preview
+    exclude: ["@react-three/fiber", "@react-three/drei", "three"],
+  },
 }));

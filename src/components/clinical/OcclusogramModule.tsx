@@ -133,6 +133,10 @@ export function OcclusogramModule() {
   const [expandedSection, setExpandedSection] = useState<string | null>("space");
   const [saved, setSaved] = useState(false);
 
+  const upperAnalysis = useMemo(() => computeArchAnalysis(upperTeeth, upperPerimeter), [upperTeeth, upperPerimeter]);
+  const lowerAnalysis = useMemo(() => computeArchAnalysis(lowerTeeth, lowerPerimeter), [lowerTeeth, lowerPerimeter]);
+  const bolton = useMemo(() => computeBoltonAnalysis(upperTeeth, lowerTeeth), [upperTeeth, lowerTeeth]);
+
   const handleExportPDF = useCallback(() => {
     const reportData: OcclusogramReportData = {
       patient: { name: "Sarah Johnson", id: "P-1001", age: "28y", gender: "Female", doctor: "Dr. Ahmad Hassan", caseId: "CASE-1001" },
@@ -142,10 +146,6 @@ export function OcclusogramModule() {
     };
     generateOcclusogramPDF(reportData);
   }, [upperTeeth, lowerTeeth, upperAnalysis, lowerAnalysis, bolton]);
-
-  const upperAnalysis = useMemo(() => computeArchAnalysis(upperTeeth, upperPerimeter), [upperTeeth, upperPerimeter]);
-  const lowerAnalysis = useMemo(() => computeArchAnalysis(lowerTeeth, lowerPerimeter), [lowerTeeth, lowerPerimeter]);
-  const bolton = useMemo(() => computeBoltonAnalysis(upperTeeth, lowerTeeth), [upperTeeth, lowerTeeth]);
 
   const currentTeeth = activeArch === "upper" ? upperTeeth : lowerTeeth;
   const currentAnalysis = activeArch === "upper" ? upperAnalysis : lowerAnalysis;

@@ -144,6 +144,9 @@ export function SoftTissueModule() {
   const [filterCategory, setFilterCategory] = useState<string>("all");
   const [saved, setSaved] = useState(false);
 
+  const diagnosis = useMemo(() => generateFacialDiagnosis(measurements), [measurements]);
+  const problemCount = diagnosis.filter(d => d.severity !== "normal").length;
+
   const handleExportPDF = useCallback(() => {
     const reportData: FacialReportData = {
       patient: { name: "Sarah Johnson", id: "P-1001", age: "28y", gender: "Female", doctor: "Dr. Ahmad Hassan", caseId: "CASE-1001" },
@@ -155,9 +158,6 @@ export function SoftTissueModule() {
     };
     generateFacialPDF(reportData);
   }, [measurements, diagnosis]);
-
-  const diagnosis = useMemo(() => generateFacialDiagnosis(measurements), [measurements]);
-  const problemCount = diagnosis.filter(d => d.severity !== "normal").length;
 
   const filteredMeasurements = useMemo(() => {
     if (filterCategory === "all") return measurements;

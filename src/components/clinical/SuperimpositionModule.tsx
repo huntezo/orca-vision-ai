@@ -1,4 +1,4 @@
-import { Layers, Upload, Calendar, Slider } from "lucide-react";
+import { Layers, Upload, Calendar } from "lucide-react";
 
 export function SuperimpositionModule() {
   return (

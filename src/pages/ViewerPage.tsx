@@ -9,6 +9,7 @@ import {
   FileText, Printer, Share2, Settings, Clock, Columns, X, Link2, Unlink2, Keyboard
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { parseDicomFile, dicomToImageDataUrl, type DicomMetadata } from "@/lib/dicom-utils";
 
 type Tool = "select" | "point" | "line" | "angle" | "text" | "pan" | "circle" | "rect" | "arrow" | "freehand" | "eraser" | "measure";
 
@@ -133,6 +134,7 @@ export default function ViewerPage() {
   const [splitIsDragging, setSplitIsDragging] = useState(false);
   const [activePane, setActivePane] = useState<"left" | "right">("left");
   const [syncPanes, setSyncPanes] = useState(true);
+  const [dicomMetadata, setDicomMetadata] = useState<DicomMetadata | null>(null);
 
   const handleZoom = useCallback((newZoom: number) => {
     setZoom(newZoom);
@@ -165,7 +167,35 @@ export default function ViewerPage() {
   }, [splitView, syncPanes]);
 
   const loadSplitImageFile = useCallback((file: File) => {
-    if (!file.type.startsWith("image/")) return;
+    const isDicom = file.name.toLowerCase().endsWith(".dcm") || file.type === "application/dicom";
+    if (!isDicom && !file.type.startsWith("image/")) return;
+
+    if (isDicom) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const arrayBuffer = e.target?.result as ArrayBuffer;
+          const { metadata, dataSet } = parseDicomFile(arrayBuffer);
+          const dataUrl = dicomToImageDataUrl(dataSet, metadata);
+          const img = new window.Image();
+          img.onload = () => {
+            const maxW = 600, maxH = 550;
+            let w = img.width, h = img.height;
+            if (w > maxW) { h = h * (maxW / w); w = maxW; }
+            if (h > maxH) { w = w * (maxH / h); h = maxH; }
+            setSplitImageSize({ width: Math.round(w), height: Math.round(h) });
+            setSplitImageSrc(dataUrl);
+            setSplitImageLoaded(true);
+          };
+          img.src = dataUrl;
+        } catch (err) {
+          console.error("Failed to parse DICOM for split pane:", err);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (e) => {
       const src = e.target?.result as string;
@@ -198,7 +228,38 @@ export default function ViewerPage() {
   }, [loadSplitImageFile]);
 
   const loadImageFile = useCallback((file: File) => {
-    if (!file.type.startsWith("image/")) return;
+    const isDicom = file.name.toLowerCase().endsWith(".dcm") || file.type === "application/dicom";
+    if (!isDicom && !file.type.startsWith("image/")) return;
+
+    if (isDicom) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const arrayBuffer = e.target?.result as ArrayBuffer;
+          const { metadata, dataSet } = parseDicomFile(arrayBuffer);
+          const dataUrl = dicomToImageDataUrl(dataSet, metadata);
+          setDicomMetadata(metadata);
+          const img = new window.Image();
+          img.onload = () => {
+            const maxW = 800, maxH = 650;
+            let w = img.width, h = img.height;
+            if (w > maxW) { h = h * (maxW / w); w = maxW; }
+            if (h > maxH) { w = w * (maxH / h); h = maxH; }
+            setImageSize({ width: Math.round(w), height: Math.round(h) });
+            setImageSrc(dataUrl);
+            setImageLoaded(true);
+            setRightPanel("info");
+          };
+          img.src = dataUrl;
+        } catch (err) {
+          console.error("Failed to parse DICOM:", err);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      return;
+    }
+
+    setDicomMetadata(null);
     const reader = new FileReader();
     reader.onload = (e) => {
       const src = e.target?.result as string;

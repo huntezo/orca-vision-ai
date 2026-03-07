@@ -647,9 +647,9 @@ export default function ViewerPage() {
                 {splitImageLoaded && (
                   <div className="absolute bottom-3 left-3 right-3 flex items-center gap-2 pointer-events-auto">
                     <Sun className="h-2.5 w-2.5 text-[hsl(var(--viewer-fg))]/30 shrink-0" />
-                    <input type="range" min={0} max={200} value={splitBrightness} onChange={(e) => setSplitBrightness(Number(e.target.value))} className="flex-1 h-0.5 accent-[hsl(var(--viewer-accent))]" />
+                    <input type="range" min={0} max={200} value={splitBrightness} onChange={(e) => handleSplitBrightness(Number(e.target.value))} className="flex-1 h-0.5 accent-[hsl(var(--viewer-accent))]" />
                     <Contrast className="h-2.5 w-2.5 text-[hsl(var(--viewer-fg))]/30 shrink-0" />
-                    <input type="range" min={0} max={200} value={splitContrast} onChange={(e) => setSplitContrast(Number(e.target.value))} className="flex-1 h-0.5 accent-[hsl(var(--viewer-accent))]" />
+                    <input type="range" min={0} max={200} value={splitContrast} onChange={(e) => handleSplitContrast(Number(e.target.value))} className="flex-1 h-0.5 accent-[hsl(var(--viewer-accent))]" />
                   </div>
                 )}
               </div>

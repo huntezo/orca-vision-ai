@@ -16,8 +16,15 @@ import ReportsPage from "./pages/ReportsPage";
 import { lazy, Suspense } from "react";
 const Visualization3DPage = lazy(() => import("./pages/Visualization3DPage"));
 import AIProvidersPage from "./pages/AIProvidersPage";
-import ResearchPage from "./pages/ResearchPage";
 import AdminPage from "./pages/AdminPage";
+import UsersPage from "./pages/admin/UsersPage";
+import AnalyticsPage from "./pages/admin/AnalyticsPage";
+import EdgeNodesPage from "./pages/admin/EdgeNodesPage";
+import SystemPage from "./pages/admin/SystemPage";
+import DatasetsPage from "./pages/research/DatasetsPage";
+import TrainingPage from "./pages/research/TrainingPage";
+import ModelsPage from "./pages/research/ModelsPage";
+import ExperimentsPage from "./pages/research/ExperimentsPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -47,20 +54,20 @@ const App = () => (
 
           {/* Research */}
           <Route path="/research" element={<DashboardLayout />}>
-            <Route path="datasets" element={<ResearchPage />} />
-            <Route path="training" element={<ResearchPage />} />
-            <Route path="models" element={<ResearchPage />} />
-            <Route path="experiments" element={<ResearchPage />} />
+            <Route path="datasets" element={<DatasetsPage />} />
+            <Route path="training" element={<TrainingPage />} />
+            <Route path="models" element={<ModelsPage />} />
+            <Route path="experiments" element={<ExperimentsPage />} />
           </Route>
 
           {/* Admin */}
           <Route path="/admin" element={<DashboardLayout />}>
             <Route index element={<AdminPage />} />
-            <Route path="users" element={<AdminPage />} />
+            <Route path="users" element={<UsersPage />} />
             <Route path="providers" element={<AIProvidersPage />} />
-            <Route path="analytics" element={<AdminPage />} />
-            <Route path="edge-nodes" element={<AdminPage />} />
-            <Route path="system" element={<AdminPage />} />
+            <Route path="analytics" element={<AnalyticsPage />} />
+            <Route path="edge-nodes" element={<EdgeNodesPage />} />
+            <Route path="system" element={<SystemPage />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

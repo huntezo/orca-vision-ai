@@ -122,6 +122,48 @@ export default function ViewerPage() {
   const [redoStack, setRedoStack] = useState<Annotation[][]>([]);
   const [sliceIndex, setSliceIndex] = useState(1);
   const [totalSlices] = useState(1);
+  const [splitView, setSplitView] = useState(false);
+  const [splitImageSrc, setSplitImageSrc] = useState<string | null>(null);
+  const [splitImageSize, setSplitImageSize] = useState({ width: 560, height: 460 });
+  const [splitImageLoaded, setSplitImageLoaded] = useState(false);
+  const [splitZoom, setSplitZoom] = useState(100);
+  const [splitBrightness, setSplitBrightness] = useState(100);
+  const [splitContrast, setSplitContrast] = useState(100);
+  const [splitIsDragging, setSplitIsDragging] = useState(false);
+  const [activePane, setActivePane] = useState<"left" | "right">("left");
+
+  const loadSplitImageFile = useCallback((file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const src = e.target?.result as string;
+      const img = new window.Image();
+      img.onload = () => {
+        const maxW = 600, maxH = 550;
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = h * (maxW / w); w = maxW; }
+        if (h > maxH) { w = w * (maxH / h); h = maxH; }
+        setSplitImageSize({ width: Math.round(w), height: Math.round(h) });
+        setSplitImageSrc(src);
+        setSplitImageLoaded(true);
+      };
+      img.src = src;
+    };
+    reader.readAsDataURL(file);
+  }, []);
+
+  const handleSplitDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setSplitIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) loadSplitImageFile(file);
+  }, [loadSplitImageFile]);
+
+  const handleSplitFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) loadSplitImageFile(file);
+  }, [loadSplitImageFile]);
 
   const loadImageFile = useCallback((file: File) => {
     if (!file.type.startsWith("image/")) return;

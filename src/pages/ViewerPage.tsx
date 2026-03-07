@@ -6,7 +6,7 @@ import {
   Circle, Square, Triangle, ArrowUpRight, PenTool, Eraser,
   Image as ImageIcon, ChevronLeft, ChevronRight, Brain, CheckCircle,
   AlertTriangle, Eye, EyeOff, Layers, Grid3X3, Info, Palette,
-  FileText, Printer, Share2, Settings, Clock
+  FileText, Printer, Share2, Settings, Clock, Columns, X
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 

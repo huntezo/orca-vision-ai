@@ -340,7 +340,7 @@ export default function ViewerPage() {
           <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
           <button onClick={() => setRotation((r) => (r + 90) % 360)} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Rotate"><RotateCw className="h-3.5 w-3.5" /></button>
           <button onClick={() => setInvertColors(!invertColors)} className={cn("rounded p-1 transition-colors", invertColors ? "text-[hsl(var(--viewer-accent))] bg-[hsl(var(--viewer-accent))]/10" : "text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30")} title="Invert"><FlipVertical className="h-3.5 w-3.5" /></button>
-          <button onClick={() => { setZoom(100); setRotation(0); setBrightness(100); setContrast(100); setInvertColors(false); }} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Reset"><Maximize className="h-3.5 w-3.5" /></button>
+          <button onClick={() => { handleZoom(100); setRotation(0); handleBrightness(100); handleContrast(100); setInvertColors(false); }} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Reset"><Maximize className="h-3.5 w-3.5" /></button>
           <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
           {/* Window / Level */}
           <Sun className="h-3 w-3 text-[hsl(var(--viewer-fg))]/40" />

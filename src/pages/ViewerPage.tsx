@@ -334,9 +334,9 @@ export default function ViewerPage() {
         </div>
         <div className="flex items-center gap-1">
           {/* Zoom controls */}
-          <button onClick={() => setZoom(Math.max(25, zoom - 25))} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors"><ZoomOut className="h-3.5 w-3.5" /></button>
+          <button onClick={() => handleZoom(Math.max(25, zoom - 25))} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors"><ZoomOut className="h-3.5 w-3.5" /></button>
           <span className="text-[10px] font-mono font-medium text-[hsl(var(--viewer-fg))] w-10 text-center">{zoom}%</span>
-          <button onClick={() => setZoom(Math.min(400, zoom + 25))} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors"><ZoomIn className="h-3.5 w-3.5" /></button>
+          <button onClick={() => handleZoom(Math.min(400, zoom + 25))} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors"><ZoomIn className="h-3.5 w-3.5" /></button>
           <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
           <button onClick={() => setRotation((r) => (r + 90) % 360)} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Rotate"><RotateCw className="h-3.5 w-3.5" /></button>
           <button onClick={() => setInvertColors(!invertColors)} className={cn("rounded p-1 transition-colors", invertColors ? "text-[hsl(var(--viewer-accent))] bg-[hsl(var(--viewer-accent))]/10" : "text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30")} title="Invert"><FlipVertical className="h-3.5 w-3.5" /></button>

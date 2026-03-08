@@ -50,6 +50,7 @@ import RegulatoryClaimsPage from "./pages/regulatory/RegulatoryClaimsPage";
 import RegulatoryRiskPage from "./pages/regulatory/RegulatoryRiskPage";
 import ChangeControlPage from "./pages/regulatory/ChangeControlPage";
 import PostMarketPage from "./pages/regulatory/PostMarketPage";
+const DemoTreatmentAssistantPage = lazy(() => import("./pages/DemoTreatmentAssistantPage"));
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();

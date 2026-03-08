@@ -940,7 +940,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "moderator" | "user"
+      app_role: "admin" | "moderator" | "user" | "super_admin"
       evidence_status: "draft" | "pending_review" | "approved" | "rejected"
       risk_probability:
         | "improbable"
@@ -1077,7 +1077,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "moderator", "user"],
+      app_role: ["admin", "moderator", "user", "super_admin"],
       evidence_status: ["draft", "pending_review", "approved", "rejected"],
       risk_probability: [
         "improbable",

@@ -18,6 +18,7 @@ import AdvancedReportsPage from "./pages/AdvancedReportsPage";
 import CaseWorkspacePage from "./pages/CaseWorkspacePage";
 import { lazy, Suspense } from "react";
 const Visualization3DPage = lazy(() => import("./pages/Visualization3DPage"));
+const SimulationWorkspacePage = lazy(() => import("./pages/SimulationWorkspacePage"));
 import AIProvidersPage from "./pages/AIProvidersPage";
 import AdminPage from "./pages/AdminPage";
 import UsersPage from "./pages/admin/UsersPage";
@@ -26,6 +27,7 @@ import EdgeNodesPage from "./pages/admin/EdgeNodesPage";
 import SystemPage from "./pages/admin/SystemPage";
 import AIMappingPage from "./pages/admin/AIMappingPage";
 import ClinicSettingsPage from "./pages/admin/ClinicSettingsPage";
+import SimulationSettingsPage from "./pages/admin/SimulationSettingsPage";
 import DatasetsPage from "./pages/research/DatasetsPage";
 import TrainingPage from "./pages/research/TrainingPage";
 import ModelsPage from "./pages/research/ModelsPage";
@@ -75,6 +77,8 @@ const App = () => (
               <Route path="cases/:id/treatment" element={<CaseWorkspacePage />} />
               <Route path="cases/:id/superimposition" element={<CaseWorkspacePage />} />
               <Route path="cases/:id/timelapse" element={<CaseWorkspacePage />} />
+              <Route path="cases/:id/simulation-3d" element={<Suspense fallback={<div className="p-6">Loading simulation…</div>}><SimulationWorkspacePage /></Suspense>} />
+              <Route path="cases/:id/simulation-3d/scenarios" element={<Suspense fallback={<div className="p-6">Loading simulation…</div>}><SimulationWorkspacePage /></Suspense>} />
             </Route>
 
             {/* Research — Protected */}
@@ -111,6 +115,7 @@ const App = () => (
               <Route path="system" element={<SystemPage />} />
               <Route path="ai-mapping" element={<AIMappingPage />} />
               <Route path="clinic" element={<ClinicSettingsPage />} />
+              <Route path="simulation-settings" element={<SimulationSettingsPage />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

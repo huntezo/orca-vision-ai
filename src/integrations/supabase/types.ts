@@ -529,6 +529,162 @@ export type Database = {
         }
         Relationships: []
       }
+      simulation_outputs: {
+        Row: {
+          confidence: number | null
+          created_at: string
+          id: string
+          landmarks_after: Json | null
+          landmarks_before: Json | null
+          measurements_after: Json | null
+          measurements_before: Json | null
+          model_version: string | null
+          output_type: string
+          provider: string | null
+          scenario_id: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          confidence?: number | null
+          created_at?: string
+          id?: string
+          landmarks_after?: Json | null
+          landmarks_before?: Json | null
+          measurements_after?: Json | null
+          measurements_before?: Json | null
+          model_version?: string | null
+          output_type?: string
+          provider?: string | null
+          scenario_id: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          confidence?: number | null
+          created_at?: string
+          id?: string
+          landmarks_after?: Json | null
+          landmarks_before?: Json | null
+          measurements_after?: Json | null
+          measurements_before?: Json | null
+          model_version?: string | null
+          output_type?: string
+          provider?: string | null
+          scenario_id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "simulation_outputs_scenario_id_fkey"
+            columns: ["scenario_id"]
+            isOneToOne: false
+            referencedRelation: "simulation_scenarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      simulation_scenarios: {
+        Row: {
+          case_id: string
+          created_at: string
+          dental_changes: Json | null
+          id: string
+          is_active: boolean
+          movement_params: Json
+          name: string
+          notes: string | null
+          predicted_results: Json | null
+          skeletal_changes: Json | null
+          soft_tissue_changes: Json | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          case_id: string
+          created_at?: string
+          dental_changes?: Json | null
+          id?: string
+          is_active?: boolean
+          movement_params?: Json
+          name: string
+          notes?: string | null
+          predicted_results?: Json | null
+          skeletal_changes?: Json | null
+          soft_tissue_changes?: Json | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          case_id?: string
+          created_at?: string
+          dental_changes?: Json | null
+          id?: string
+          is_active?: boolean
+          movement_params?: Json
+          name?: string
+          notes?: string | null
+          predicted_results?: Json | null
+          skeletal_changes?: Json | null
+          soft_tissue_changes?: Json | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "simulation_scenarios_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      simulation_snapshots: {
+        Row: {
+          created_at: string
+          id: string
+          image_data: string | null
+          label: string | null
+          metadata: Json | null
+          scenario_id: string
+          snapshot_type: string
+          stage_index: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          image_data?: string | null
+          label?: string | null
+          metadata?: Json | null
+          scenario_id: string
+          snapshot_type?: string
+          stage_index?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_data?: string | null
+          label?: string | null
+          metadata?: Json | null
+          scenario_id?: string
+          snapshot_type?: string
+          stage_index?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "simulation_snapshots_scenario_id_fkey"
+            columns: ["scenario_id"]
+            isOneToOne: false
+            referencedRelation: "simulation_scenarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tooth_measurements: {
         Row: {
           arch: string

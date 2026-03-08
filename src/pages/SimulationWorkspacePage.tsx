@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
 import {
   ArrowLeft, Save, Download, ChevronRight, Box, Layers, Settings2,
-  BarChart3, Clock, FileText, Sparkles
+  BarChart3, Clock, FileText, Sparkles, Stethoscope
 } from "lucide-react";
 import { SimulationViewer3D, type StructureConfig, type SimulationParams, type Landmark3D } from "@/components/simulation/SimulationViewer3D";
 import { LayerManager } from "@/components/simulation/LayerManager";
@@ -16,6 +16,8 @@ import { MeasurementDeltaTable } from "@/components/simulation/MeasurementDeltaT
 import { ScenarioManager, type Scenario } from "@/components/simulation/ScenarioManager";
 import { TimelineSlider } from "@/components/simulation/TimelineSlider";
 import { SimulationToolbar } from "@/components/simulation/SimulationToolbar";
+import { DiagnosisSummaryPanel } from "@/components/simulation/DiagnosisSummaryPanel";
+import { DEFAULT_BASELINE } from "@/lib/ceph-simulation-engine";
 
 const DEFAULT_STRUCTURES: StructureConfig[] = [
   { id: "cranial-base", label: "Cranial Base", visible: true, opacity: 0.6, color: "#d4c4a8" },

@@ -10,7 +10,8 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { ArrowRight, ArrowDown, ArrowUp, Minus, Upload, Layers, GitCompareArrows } from "lucide-react";
+import { ArrowRight, ArrowDown, ArrowUp, Minus, Upload, Layers, GitCompareArrows, FileDown } from "lucide-react";
+import { generatePrePostPDF } from "@/lib/pdf-reports";
 
 // Re-use landmark types & initial data from the main viewer
 import {
@@ -53,9 +54,12 @@ function isWithinNormal(value: number, min: number, max: number) {
 
 interface Props {
   className?: string;
+  patientName?: string;
+  patientId?: string;
+  caseId?: string;
 }
 
-export function PrePostComparison({ className }: Props) {
+export function PrePostComparison({ className, patientName = "Patient", patientId = "—", caseId }: Props) {
   const [preMeasurements, setPreMeasurements] = useState<Record<string, number>>({});
   const [postMeasurements, setPostMeasurements] = useState<Record<string, number>>({});
   const [preImageLoaded, setPreImageLoaded] = useState(false);
@@ -112,6 +116,26 @@ export function PrePostComparison({ className }: Props) {
 
   const improvedCount = deltas.filter(d => d.direction === "improved").length;
   const worsenedCount = deltas.filter(d => d.direction === "worsened").length;
+  const unchangedCount = deltas.filter(d => d.direction === "unchanged").length;
+  const hasData = deltas.some(d => d.delta !== null);
+
+  const handleExportPDF = useCallback(() => {
+    generatePrePostPDF({
+      patient: { name: patientName, id: patientId, caseId },
+      deltas: deltas.map(d => ({
+        name: d.name,
+        unit: d.unit,
+        pre: d.pre,
+        post: d.post,
+        delta: d.delta,
+        normalDisplay: d.normalDisplay,
+        direction: d.direction,
+      })),
+      improvedCount,
+      worsenedCount,
+      unchangedCount,
+    });
+  }, [deltas, patientName, patientId, caseId, improvedCount, worsenedCount, unchangedCount]);
 
   return (
     <div className={cn("space-y-4", className)}>
@@ -122,7 +146,15 @@ export function PrePostComparison({ className }: Props) {
           <h3 className="text-sm font-semibold text-foreground">Pre / Post Treatment Comparison</h3>
         </div>
         <div className="flex items-center gap-3">
-          {/* Overlay toggle */}
+          {/* PDF Export */}
+          <button
+            onClick={handleExportPDF}
+            disabled={!hasData}
+            className="flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-medium border bg-muted border-border text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            <FileDown className="h-3 w-3" />
+            Export PDF
+          </button>
           <button
             onClick={() => setOverlayMode(!overlayMode)}
             className={cn(

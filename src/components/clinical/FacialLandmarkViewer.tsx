@@ -188,8 +188,11 @@ export function FacialLandmarkViewer({
   const { current: landmarks, pushState, undo, redo, reset: resetHistory, canUndo, canRedo, editedIds, stepLabel } = useLandmarkHistory(INITIAL_LANDMARKS);
   const [dragging, setDragging] = useState<string | null>(null);
   const [hoveredLm, setHoveredLm] = useState<string | null>(null);
-  // Transient position while dragging (not yet committed to history)
   const [dragPos, setDragPos] = useState<{ id: string; x: number; y: number } | null>(null);
+  // Snap guides: lines to render when aligned
+  const [snapGuides, setSnapGuides] = useState<{ axis: "x" | "y"; value: number; from: number; to: number; targetId: string }[]>([]);
+
+  const SNAP_THRESHOLD = 1.2; // % of viewBox — how close to snap
 
   // Merge drag position into landmarks for rendering
   const displayLandmarks = useMemo(() => {
@@ -233,8 +236,41 @@ export function FacialLandmarkViewer({
     if (!dragging) return;
     const pt = getSVGPoint(e);
     if (!pt) return;
-    setDragPos({ id: dragging, x: pt.x, y: pt.y });
-  }, [dragging, getSVGPoint]);
+
+    // Compute snapping against other landmarks
+    const others = landmarks.filter(lm => lm.id !== dragging);
+    let snappedX = pt.x;
+    let snappedY = pt.y;
+    const guides: { axis: "x" | "y"; value: number; from: number; to: number; targetId: string }[] = [];
+
+    for (const other of others) {
+      // Horizontal alignment (same Y)
+      if (Math.abs(pt.y - other.y) < SNAP_THRESHOLD) {
+        snappedY = other.y;
+        guides.push({
+          axis: "y",
+          value: other.y,
+          from: Math.min(pt.x, other.x) - 2,
+          to: Math.max(pt.x, other.x) + 2,
+          targetId: other.id,
+        });
+      }
+      // Vertical alignment (same X)
+      if (Math.abs(pt.x - other.x) < SNAP_THRESHOLD) {
+        snappedX = other.x;
+        guides.push({
+          axis: "x",
+          value: other.x,
+          from: Math.min(pt.y, other.y) - 2,
+          to: Math.max(pt.y, other.y) + 2,
+          targetId: other.id,
+        });
+      }
+    }
+
+    setDragPos({ id: dragging, x: snappedX, y: snappedY });
+    setSnapGuides(guides);
+  }, [dragging, getSVGPoint, landmarks, SNAP_THRESHOLD]);
 
   const handlePointerUp = useCallback(() => {
     if (dragging && dragPos) {

@@ -144,7 +144,7 @@ export default function AnalysisPage() {
   };
 
   const handleSaveToPatient = () => {
-    toast.success("Saved to patient record", { description: "Analysis results have been linked to the patient case." });
+    toast.success(t("saved_to_patient"));
   };
 
   const handleSaveNotes = () => {

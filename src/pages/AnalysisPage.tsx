@@ -349,7 +349,7 @@ export default function AnalysisPage() {
                   <div key={m.name} className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
                     <div>
                       <p className="text-sm font-medium text-foreground">{m.name}</p>
-                      <p className="text-xs text-muted-foreground">Reference: {m.reference}</p>
+                      <p className="text-xs text-muted-foreground">{t("reference")}: {m.reference}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-lg font-bold text-foreground">{m.value}<span className="text-xs font-normal text-muted-foreground ml-1">{m.unit === "degrees" ? "°" : m.unit}</span></p>

@@ -162,12 +162,12 @@ export default function AnalysisPage() {
   };
 
   const statusConfig: Record<AnalysisStatus, { icon: typeof Clock; label: string; color: string }> = {
-    idle: { icon: Brain, label: "Ready", color: "text-muted-foreground" },
-    uploading: { icon: Upload, label: "Uploading image...", color: "text-primary" },
-    queued: { icon: Clock, label: "Queued for analysis...", color: "text-warning" },
-    processing: { icon: Brain, label: "AI analyzing image...", color: "text-primary" },
-    completed: { icon: CheckCircle, label: "Analysis complete", color: "text-success" },
-    failed: { icon: AlertTriangle, label: "Analysis failed", color: "text-destructive" },
+    idle: { icon: Brain, label: t("ready"), color: "text-muted-foreground" },
+    uploading: { icon: Upload, label: t("uploading_image"), color: "text-primary" },
+    queued: { icon: Clock, label: t("queued_for_analysis"), color: "text-warning" },
+    processing: { icon: Brain, label: t("ai_analyzing"), color: "text-primary" },
+    completed: { icon: CheckCircle, label: t("analysis_complete"), color: "text-success" },
+    failed: { icon: AlertTriangle, label: t("analysis_failed"), color: "text-destructive" },
   };
 
   const StatusIcon = statusConfig[status].icon;

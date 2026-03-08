@@ -328,7 +328,8 @@ export default function TreatmentAssistantPage() {
   };
 
   const subRoute = location.pathname.split("/").pop();
-  const activeTab = subRoute === "compare" ? "compare" : subRoute === "scenarios" ? "scenarios" : subRoute === "report" ? "report" : "plans";
+  const initialTab = subRoute === "compare" ? "compare" : subRoute === "scenarios" ? "scenarios" : subRoute === "report" ? "report" : "plans";
+  const [activeTab, setActiveTab] = useState(initialTab);
 
   return (
     <div dir={isRTL ? "rtl" : "ltr"} className={cn("space-y-6", isRTL && "font-sans")}>
@@ -413,7 +414,7 @@ export default function TreatmentAssistantPage() {
       )}
 
       {/* Tabs */}
-      <Tabs value={activeTab} className="space-y-4">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <TabsList>
           <TabsTrigger value="plans" className="gap-1"><Brain className="h-3.5 w-3.5" /> {t("plans")} ({plans.length})</TabsTrigger>
           <TabsTrigger value="compare" className="gap-1"><ArrowLeftRight className="h-3.5 w-3.5" /> {t("compare")}</TabsTrigger>

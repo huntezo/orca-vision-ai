@@ -106,11 +106,11 @@ export default function ValidationEvaluationsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-foreground">AI Accuracy Evaluations</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Model performance benchmarks, comparisons, and metric analysis</p>
+          <h1 className="text-xl font-bold text-foreground">{t("evaluations_title")}</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("evaluations_subtitle")}</p>
         </div>
         <button onClick={() => setShowNew(true)} className="flex items-center gap-2 rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity">
-          <Play className="h-4 w-4" /> New Evaluation
+          <Play className="h-4 w-4" /> {t("new_evaluation")}
         </button>
       </div>
 

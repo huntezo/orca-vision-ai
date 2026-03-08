@@ -179,10 +179,11 @@ interface Props {
   contrast: number;
   imageLoaded: boolean;
   onMeasurementsUpdate: (updates: { id: string; value: number }[]) => void;
+  onLandmarksChange?: (landmarks: FacialLandmark[]) => void;
 }
 
 export function FacialLandmarkViewer({
-  showLandmarks, showMeasurementLines, brightness, contrast, imageLoaded, onMeasurementsUpdate,
+  showLandmarks, showMeasurementLines, brightness, contrast, imageLoaded, onMeasurementsUpdate, onLandmarksChange,
 }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const { current: landmarks, pushState, undo, redo, reset: resetHistory, canUndo, canRedo, editedIds, stepLabel } = useLandmarkHistory(INITIAL_LANDMARKS);
@@ -214,7 +215,8 @@ export function FacialLandmarkViewer({
       value: d.compute(lmMap),
     }));
     onMeasurementsUpdate(updates);
-  }, [lmMap, editedIds, dragPos, onMeasurementsUpdate]);
+    onLandmarksChange?.(displayLandmarks);
+  }, [lmMap, editedIds, dragPos, onMeasurementsUpdate, onLandmarksChange, displayLandmarks]);
 
   const getSVGPoint = useCallback((e: React.MouseEvent | MouseEvent): { x: number; y: number } | null => {
     const svg = svgRef.current;

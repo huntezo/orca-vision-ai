@@ -129,6 +129,7 @@ const App = () => (
               <Route index element={<Suspense fallback={<div className="p-6">Loading...</div>}><SuperAdminDashboard /></Suspense>} />
               <Route path="tenants" element={<Suspense fallback={<div className="p-6">Loading...</div>}><TenantsPage /></Suspense>} />
               <Route path="plans" element={<Suspense fallback={<div className="p-6">Loading...</div>}><PlansPage /></Suspense>} />
+              <Route path="analytics" element={<Suspense fallback={<div className="p-6">Loading...</div>}><UsageAnalyticsPage /></Suspense>} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

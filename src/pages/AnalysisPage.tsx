@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { Brain, Upload, Play, CheckCircle, Clock, AlertTriangle, ChevronRight, FileText, Download } from "lucide-react";
+import { useState, useCallback, useRef } from "react";
+import { Brain, Upload, Play, CheckCircle, Clock, AlertTriangle, ChevronRight, FileText, Download, X, Image as ImageIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 type AnalysisStatus = "idle" | "uploading" | "queued" | "processing" | "completed" | "failed";
 
@@ -41,15 +42,121 @@ export default function AnalysisPage() {
   const [status, setStatus] = useState<AnalysisStatus>("idle");
   const [analysisType, setAnalysisType] = useState("lateral_ceph");
   const [showResult, setShowResult] = useState(false);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [uploadedPreview, setUploadedPreview] = useState<string | null>(null);
+  const [clinicalNotes, setClinicalNotes] = useState("");
+  const [doctorNotes, setDoctorNotes] = useState("");
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFile = useCallback((file: File) => {
+    const validTypes = ["image/jpeg", "image/png", "image/webp", "image/bmp", "image/tiff", "application/dicom"];
+    const isDicom = file.name.toLowerCase().endsWith(".dcm");
+    if (!validTypes.includes(file.type) && !isDicom && !file.type.startsWith("image/")) {
+      toast.error("Unsupported file type", { description: "Please upload DICOM, PNG, JPG, or WebP." });
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error("File too large", { description: "Maximum file size is 50MB." });
+      return;
+    }
+    setUploadedFile(file);
+    if (file.type.startsWith("image/")) {
+      const reader = new FileReader();
+      reader.onload = (e) => setUploadedPreview(e.target?.result as string);
+      reader.readAsDataURL(file);
+    } else {
+      setUploadedPreview(null);
+    }
+    toast.success("Image uploaded", { description: file.name });
+  }, []);
+
+  const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) handleFile(file);
+  }, [handleFile]);
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) handleFile(file);
+  }, [handleFile]);
 
   const runAnalysis = () => {
+    if (!uploadedFile) {
+      toast.error("No image uploaded", { description: "Please upload an image first." });
+      return;
+    }
     setStatus("uploading");
     setTimeout(() => setStatus("queued"), 800);
     setTimeout(() => setStatus("processing"), 1500);
     setTimeout(() => {
       setStatus("completed");
       setShowResult(true);
+      toast.success("AI Analysis complete", { description: `${sampleResult.measurements.length} measurements detected with ${(sampleResult.confidence * 100).toFixed(0)}% confidence.` });
     }, 3500);
+  };
+
+  const handleExportPDF = () => {
+    const analysisTypeLabels: Record<string, string> = {
+      lateral_ceph: "Lateral Cephalometric",
+      frontal_ceph: "Frontal Cephalometric",
+      dental_pan: "Dental Panoramic",
+      cbct: "CBCT Analysis",
+    };
+    const content = [
+      `AI ANALYSIS REPORT`,
+      `==================`,
+      `Analysis Type: ${analysisTypeLabels[analysisType] || analysisType}`,
+      `Model: ${sampleResult.model_name} v${sampleResult.model_version}`,
+      `Processing Time: ${sampleResult.processing_time_ms}ms`,
+      `Confidence: ${(sampleResult.confidence * 100).toFixed(0)}%`,
+      ``,
+      `MEASUREMENTS`,
+      `------------`,
+      ...sampleResult.measurements.map(m => `${m.name}: ${m.value}${m.unit === "degrees" ? "°" : m.unit} (ref: ${m.reference})`),
+      ``,
+      `LANDMARKS`,
+      `---------`,
+      ...sampleResult.landmarks.map(l => `${l.name}: (${l.x}, ${l.y}) — ${(l.confidence * 100).toFixed(0)}%`),
+      ``,
+      `SUMMARY`,
+      `-------`,
+      sampleResult.summary,
+      ``,
+      `RECOMMENDATIONS`,
+      `---------------`,
+      ...sampleResult.recommendations.map((r, i) => `${i + 1}. ${r}`),
+      ...(doctorNotes ? [``, `DOCTOR NOTES`, `------------`, doctorNotes] : []),
+    ].join("\n");
+
+    const blob = new Blob([content], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `AI_Analysis_Report_${new Date().toISOString().slice(0, 10)}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Report exported");
+  };
+
+  const handleSaveToPatient = () => {
+    toast.success("Saved to patient record", { description: "Analysis results have been linked to the patient case." });
+  };
+
+  const handleSaveNotes = () => {
+    if (!doctorNotes.trim()) {
+      toast.error("Notes are empty", { description: "Please write your notes before saving." });
+      return;
+    }
+    toast.success("Notes saved", { description: "Your clinical notes have been recorded." });
+  };
+
+  const removeFile = () => {
+    setUploadedFile(null);
+    setUploadedPreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const statusConfig: Record<AnalysisStatus, { icon: typeof Clock; label: string; color: string }> = {
@@ -77,14 +184,44 @@ export default function AnalysisPage() {
             {/* Upload zone */}
             <div className="stat-card">
               <h3 className="text-sm font-semibold text-foreground mb-4">Upload Image</h3>
-              <label className="cursor-pointer">
-                <div className="rounded-xl border-2 border-dashed border-border p-12 text-center hover:border-primary/40 transition-colors">
-                  <Upload className="h-10 w-10 mx-auto text-muted-foreground" />
-                  <p className="mt-3 text-sm font-medium text-foreground">Drop image here or click to upload</p>
-                  <p className="text-xs text-muted-foreground mt-1">DICOM, PNG, JPG, WebP • Max 50MB</p>
+              {uploadedFile ? (
+                <div className="rounded-xl border border-border p-4">
+                  <div className="flex items-start gap-4">
+                    {uploadedPreview ? (
+                      <img src={uploadedPreview} alt="Uploaded" className="w-32 h-32 rounded-lg object-cover border border-border" />
+                    ) : (
+                      <div className="w-32 h-32 rounded-lg border border-border bg-muted flex items-center justify-center">
+                        <ImageIcon className="h-8 w-8 text-muted-foreground" />
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">{uploadedFile.name}</p>
+                      <p className="text-xs text-muted-foreground mt-1">{(uploadedFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                      <p className="text-xs text-muted-foreground">{uploadedFile.type || "DICOM"}</p>
+                      <button onClick={removeFile} className="mt-3 flex items-center gap-1.5 rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10 transition-colors">
+                        <X className="h-3 w-3" /> Remove
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <input type="file" className="hidden" accept="image/*" />
-              </label>
+              ) : (
+                <label
+                  className="cursor-pointer block"
+                  onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                  onDragLeave={(e) => { e.preventDefault(); setIsDragging(false); }}
+                  onDrop={handleDrop}
+                >
+                  <div className={cn(
+                    "rounded-xl border-2 border-dashed p-12 text-center transition-colors",
+                    isDragging ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
+                  )}>
+                    <Upload className="h-10 w-10 mx-auto text-muted-foreground" />
+                    <p className="mt-3 text-sm font-medium text-foreground">Drop image here or click to upload</p>
+                    <p className="text-xs text-muted-foreground mt-1">DICOM, PNG, JPG, WebP • Max 50MB</p>
+                  </div>
+                  <input ref={fileInputRef} type="file" className="hidden" accept="image/*,.dcm" onChange={handleFileInput} />
+                </label>
+              )}
             </div>
 
             {/* Analysis type */}
@@ -115,6 +252,8 @@ export default function AnalysisPage() {
               <div className="mt-4">
                 <label className="text-sm font-medium text-foreground">Clinical Notes (optional)</label>
                 <textarea
+                  value={clinicalNotes}
+                  onChange={(e) => setClinicalNotes(e.target.value)}
                   className="mt-1.5 w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
                   rows={3}
                   placeholder="Add clinical context for the AI analysis..."
@@ -170,14 +309,14 @@ export default function AnalysisPage() {
         /* Results View */
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <button onClick={() => { setShowResult(false); setStatus("idle"); }} className="flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+            <button onClick={() => { setShowResult(false); setStatus("idle"); removeFile(); setDoctorNotes(""); }} className="flex items-center gap-1 text-sm font-medium text-primary hover:underline">
               ← New Analysis
             </button>
             <div className="flex items-center gap-2">
-              <button className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary transition-colors">
+              <button onClick={handleExportPDF} className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary transition-colors">
                 <Download className="h-4 w-4" /> Export PDF
               </button>
-              <button className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary transition-colors">
+              <button onClick={handleSaveToPatient} className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary transition-colors">
                 <FileText className="h-4 w-4" /> Save to Patient
               </button>
             </div>
@@ -267,11 +406,13 @@ export default function AnalysisPage() {
           <div className="stat-card">
             <h3 className="text-sm font-semibold text-foreground mb-3">Doctor Notes</h3>
             <textarea
+              value={doctorNotes}
+              onChange={(e) => setDoctorNotes(e.target.value)}
               className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
               rows={4}
               placeholder="Add your clinical interpretation and notes..."
             />
-            <button className="mt-3 rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity">
+            <button onClick={handleSaveNotes} className="mt-3 rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity">
               Save Notes
             </button>
           </div>

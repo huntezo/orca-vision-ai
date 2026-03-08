@@ -279,6 +279,7 @@ export function useTrackTreatmentEvent() {
   const { user } = useAuth();
   return useMutation({
     mutationFn: async ({ eventType, planId, metadata }: { eventType: string; planId?: string; metadata?: Record<string, any> }) => {
+      if (!user?.id) return;
       await supabase.from("treatment_analytics" as any).insert({
         user_id: user!.id,
         event_type: eventType,

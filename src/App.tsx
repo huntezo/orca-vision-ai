@@ -82,8 +82,8 @@ const App = () => (
               <Route path="cases/:id/treatment" element={<CaseWorkspacePage />} />
               <Route path="cases/:id/superimposition" element={<CaseWorkspacePage />} />
               <Route path="cases/:id/timelapse" element={<CaseWorkspacePage />} />
-              <Route path="cases/:id/simulation-3d" element={<Suspense fallback={<div className="p-6">Loading simulation…</div>}><SimulationWorkspacePage /></Suspense>} />
-              <Route path="cases/:id/simulation-3d/scenarios" element={<Suspense fallback={<div className="p-6">Loading simulation…</div>}><SimulationWorkspacePage /></Suspense>} />
+              <Route path="cases/:id/simulation-3d" element={<Suspense fallback={<div className="p-6">Loading simulation…</div>}><GatedRoute feature="simulation_3d"><SimulationWorkspacePage /></GatedRoute></Suspense>} />
+              <Route path="cases/:id/simulation-3d/scenarios" element={<Suspense fallback={<div className="p-6">Loading simulation…</div>}><GatedRoute feature="simulation_3d"><SimulationWorkspacePage /></GatedRoute></Suspense>} />
             </Route>
 
             {/* Research — Protected */}

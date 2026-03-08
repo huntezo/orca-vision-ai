@@ -15,6 +15,7 @@ interface TenantFeatures {
   features: Record<FeatureKey, boolean>;
   tenantName: string | null;
   planName: string | null;
+  tenantId: string | null;
   loading: boolean;
 }
 
@@ -62,6 +63,7 @@ export function useFeatureGate(): TenantFeatures {
       return {
         features: effective as Record<FeatureKey, boolean>,
         tenantName: tenant.name,
+        tenantId: membership.tenant_id,
         planName: plan?.display_name ?? null,
       };
     },
@@ -75,6 +77,7 @@ export function useFeatureGate(): TenantFeatures {
   return {
     features: data?.features ?? allEnabled,
     tenantName: data?.tenantName ?? null,
+    tenantId: data?.tenantId ?? null,
     planName: data?.planName ?? null,
     loading: isLoading,
   };

@@ -6,6 +6,7 @@ import {
   useCreateTenantInvite, useCancelTenantInvite,
   type Tenant,
 } from "@/hooks/use-tenants";
+import { UpgradeRequestsList } from "@/components/admin/UpgradeRequestsList";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +19,7 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Building2, Plus, Search, CreditCard, Shield, BarChart3, Users, UserPlus, Mail, Trash2, Crown, X } from "lucide-react";
+import { Building2, Plus, Search, CreditCard, Shield, BarChart3, Users, UserPlus, Mail, Trash2, Crown, X, Sparkles } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
 const FEATURE_KEYS = [
@@ -226,11 +227,12 @@ export default function TenantsPage() {
               </CardHeader>
               <CardContent>
                 <Tabs defaultValue="plan" className="space-y-4">
-                  <TabsList className="grid grid-cols-4 h-8">
+                  <TabsList className="grid grid-cols-5 h-8">
                     <TabsTrigger value="plan" className="text-xs gap-1"><CreditCard className="h-3 w-3" /> Plan</TabsTrigger>
                     <TabsTrigger value="features" className="text-xs gap-1"><Shield className="h-3 w-3" /> Features</TabsTrigger>
                     <TabsTrigger value="limits" className="text-xs gap-1"><BarChart3 className="h-3 w-3" /> Limits</TabsTrigger>
                     <TabsTrigger value="members" className="text-xs gap-1"><Users className="h-3 w-3" /> Members</TabsTrigger>
+                    <TabsTrigger value="requests" className="text-xs gap-1"><Sparkles className="h-3 w-3" /> Requests</TabsTrigger>
                   </TabsList>
 
                   {/* Plan Tab */}
@@ -473,6 +475,11 @@ export default function TenantsPage() {
                         </div>
                       </div>
                     )}
+                  </TabsContent>
+
+                  {/* Requests Tab */}
+                  <TabsContent value="requests">
+                    <UpgradeRequestsList tenantId={selectedTenant.id} />
                   </TabsContent>
                 </Tabs>
               </CardContent>

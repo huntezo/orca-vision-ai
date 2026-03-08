@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { StatCard } from "@/components/dashboard/StatCard";
-import { Shield, Users, Brain, Server, Activity, AlertTriangle, CheckCircle, Clock, Settings, BarChart3, X, Bell, BellOff } from "lucide-react";
+import { Shield, Users, Brain, Server, Activity, AlertTriangle, CheckCircle, Settings, BarChart3, X, Bell, BellOff } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const usageData = [
   { day: "Mon", analyses: 45 }, { day: "Tue", analyses: 62 },
@@ -24,50 +25,38 @@ const INITIAL_ALERTS = [
   { id: "a3", type: "error", message: "Research model endpoint unreachable", time: "2h ago", acknowledged: false },
 ];
 
-const adminLinks = [
-  { title: "User Management", desc: "Manage users, roles, and permissions", icon: Users, href: "/admin/users" },
-  { title: "AI Providers", desc: "Configure AI endpoints and routing", icon: Server, href: "/admin/providers" },
-  { title: "Analytics", desc: "View platform usage analytics", icon: BarChart3, href: "/admin/analytics" },
-  { title: "System Settings", desc: "Configure system and deployment", icon: Settings, href: "/admin/system" },
-];
-
 export default function AdminPage() {
   const [alerts, setAlerts] = useState(INITIAL_ALERTS);
+  const { t } = useLanguage();
 
-  const handleDismissAlert = (id: string) => {
-    setAlerts(prev => prev.filter(a => a.id !== id));
-    toast.success("Alert dismissed");
-  };
+  const adminLinks = [
+    { title: t("user_management"), desc: t("manage_users_desc"), icon: Users, href: "/admin/users" },
+    { title: t("nav_ai_providers"), desc: t("configure_ai_desc"), icon: Server, href: "/admin/providers" },
+    { title: t("nav_analytics"), desc: t("view_analytics_desc"), icon: BarChart3, href: "/admin/analytics" },
+    { title: t("system_settings"), desc: t("system_settings_desc"), icon: Settings, href: "/admin/system" },
+  ];
 
-  const handleAcknowledgeAlert = (id: string) => {
-    setAlerts(prev => prev.map(a => a.id === id ? { ...a, acknowledged: true } : a));
-    toast.success("Alert acknowledged");
-  };
-
-  const handleDismissAll = () => {
-    setAlerts([]);
-    toast.success("All alerts dismissed");
-  };
+  const handleDismissAlert = (id: string) => { setAlerts(prev => prev.filter(a => a.id !== id)); toast.success("Alert dismissed"); };
+  const handleAcknowledgeAlert = (id: string) => { setAlerts(prev => prev.map(a => a.id === id ? { ...a, acknowledged: true } : a)); toast.success("Alert acknowledged"); };
+  const handleDismissAll = () => { setAlerts([]); toast.success("All alerts dismissed"); };
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Admin Console</h1>
-        <p className="text-sm text-muted-foreground mt-1">Platform administration and monitoring</p>
+        <h1 className="text-2xl font-bold text-foreground">{t("admin_console")}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{t("admin_subtitle")}</p>
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Active Users" value="342" change="+18 this week" changeType="positive" icon={Users} />
-        <StatCard title="Total Analyses" value="12,847" change="+1,284 this month" changeType="positive" icon={Brain} />
-        <StatCard title="Active Providers" value="3/4" change="1 inactive" changeType="neutral" icon={Server} />
-        <StatCard title="System Uptime" value="99.7%" change="Last 30 days" changeType="positive" icon={Activity} />
+        <StatCard title={t("active_users")} value="342" change="+18 this week" changeType="positive" icon={Users} />
+        <StatCard title={t("total_analyses")} value="12,847" change={`+1,284 ${t("this_month")}`} changeType="positive" icon={Brain} />
+        <StatCard title={t("active_providers")} value="3/4" change="1 inactive" changeType="neutral" icon={Server} />
+        <StatCard title={t("system_uptime")} value="99.7%" change="Last 30 days" changeType="positive" icon={Activity} />
       </div>
 
-      {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 stat-card">
-          <h3 className="text-sm font-semibold text-foreground mb-4">Weekly Analysis Volume</h3>
+          <h3 className="text-sm font-semibold text-foreground mb-4">{t("weekly_analysis_volume")}</h3>
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={usageData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -78,15 +67,12 @@ export default function AdminPage() {
             </BarChart>
           </ResponsiveContainer>
         </div>
-
         <div className="stat-card">
-          <h3 className="text-sm font-semibold text-foreground mb-4">Provider Distribution</h3>
+          <h3 className="text-sm font-semibold text-foreground mb-4">{t("provider_distribution")}</h3>
           <ResponsiveContainer width="100%" height={200}>
             <PieChart>
               <Pie data={providerDistribution} cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" paddingAngle={4}>
-                {providerDistribution.map((entry, index) => (
-                  <Cell key={index} fill={entry.color} />
-                ))}
+                {providerDistribution.map((entry, index) => (<Cell key={index} fill={entry.color} />))}
               </Pie>
             </PieChart>
           </ResponsiveContainer>
@@ -104,22 +90,19 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* Alerts & Quick Links */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="stat-card">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-foreground">System Alerts</h3>
+            <h3 className="text-sm font-semibold text-foreground">{t("system_alerts")}</h3>
             {alerts.length > 0 && (
-              <button onClick={handleDismissAll} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
-                Dismiss All
-              </button>
+              <button onClick={handleDismissAll} className="text-xs text-muted-foreground hover:text-foreground transition-colors">{t("dismiss_all")}</button>
             )}
           </div>
           <div className="space-y-3">
             {alerts.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
                 <BellOff className="h-8 w-8 mb-2" />
-                <p className="text-sm">No active alerts</p>
+                <p className="text-sm">{t("no_active_alerts")}</p>
               </div>
             ) : (
               alerts.map((alert) => (
@@ -133,13 +116,9 @@ export default function AdminPage() {
                   </div>
                   <div className="flex items-center gap-1">
                     {!alert.acknowledged && (
-                      <button onClick={() => handleAcknowledgeAlert(alert.id)} className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors" title="Acknowledge">
-                        <Bell className="h-3.5 w-3.5" />
-                      </button>
+                      <button onClick={() => handleAcknowledgeAlert(alert.id)} className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors" title="Acknowledge"><Bell className="h-3.5 w-3.5" /></button>
                     )}
-                    <button onClick={() => handleDismissAlert(alert.id)} className="rounded p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" title="Dismiss">
-                      <X className="h-3.5 w-3.5" />
-                    </button>
+                    <button onClick={() => handleDismissAlert(alert.id)} className="rounded p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" title="Dismiss"><X className="h-3.5 w-3.5" /></button>
                   </div>
                 </div>
               ))
@@ -148,13 +127,11 @@ export default function AdminPage() {
         </div>
 
         <div className="stat-card">
-          <h3 className="text-sm font-semibold text-foreground mb-4">Quick Actions</h3>
+          <h3 className="text-sm font-semibold text-foreground mb-4">{t("quick_actions")}</h3>
           <div className="space-y-2">
             {adminLinks.map((link) => (
               <Link key={link.href} to={link.href} className="flex items-center gap-3 rounded-lg border border-border p-3 hover:bg-secondary/30 transition-colors">
-                <div className="rounded-lg bg-primary/10 p-2">
-                  <link.icon className="h-4 w-4 text-primary" />
-                </div>
+                <div className="rounded-lg bg-primary/10 p-2"><link.icon className="h-4 w-4 text-primary" /></div>
                 <div>
                   <p className="text-sm font-medium text-foreground">{link.title}</p>
                   <p className="text-xs text-muted-foreground">{link.desc}</p>

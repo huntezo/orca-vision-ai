@@ -30,6 +30,7 @@ export function useSaveTreatmentPlan() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (plan: any) => {
+      if (!user?.id) { toast.info("Demo mode — plan not saved"); return; }
       const { error } = await supabase.from("treatment_plans" as any).insert({ ...plan, user_id: user!.id });
       if (error) throw error;
     },

@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { Upload, Sun, Contrast, Save, RotateCcw, Download, Ruler, Crosshair, Brain, FileText, ChevronDown, ChevronUp, CheckCircle, AlertTriangle, XCircle, Edit2, Check, X } from "lucide-react";
 import { generateFacialPDF, type FacialReportData } from "@/lib/pdf-reports";
 import { useSaveFacialMeasurements, useSaveReport } from "@/hooks/use-case-persistence";
+import { FacialLandmarkViewer } from "./FacialLandmarkViewer";
 
 // ─── Types ───
 

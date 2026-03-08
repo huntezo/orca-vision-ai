@@ -24,6 +24,7 @@ const SuperAdminLayout = lazy(() => import("./pages/super-admin/SuperAdminLayout
 const SuperAdminDashboard = lazy(() => import("./pages/super-admin/SuperAdminDashboard"));
 const TenantsPage = lazy(() => import("./pages/super-admin/TenantsPage"));
 const PlansPage = lazy(() => import("./pages/super-admin/PlansPage"));
+const UsageAnalyticsPage = lazy(() => import("./pages/super-admin/UsageAnalyticsPage"));
 import AIProvidersPage from "./pages/AIProvidersPage";
 import AdminPage from "./pages/AdminPage";
 import UsersPage from "./pages/admin/UsersPage";
@@ -128,6 +129,7 @@ const App = () => (
               <Route index element={<Suspense fallback={<div className="p-6">Loading...</div>}><SuperAdminDashboard /></Suspense>} />
               <Route path="tenants" element={<Suspense fallback={<div className="p-6">Loading...</div>}><TenantsPage /></Suspense>} />
               <Route path="plans" element={<Suspense fallback={<div className="p-6">Loading...</div>}><PlansPage /></Suspense>} />
+              <Route path="analytics" element={<Suspense fallback={<div className="p-6">Loading...</div>}><UsageAnalyticsPage /></Suspense>} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

@@ -56,11 +56,13 @@ interface Props {
 }
 
 export function PrePostComparison({ className }: Props) {
-  // Each side tracks its own measurements via landmark updates
   const [preMeasurements, setPreMeasurements] = useState<Record<string, number>>({});
   const [postMeasurements, setPostMeasurements] = useState<Record<string, number>>({});
   const [preImageLoaded, setPreImageLoaded] = useState(false);
   const [postImageLoaded, setPostImageLoaded] = useState(false);
+  const [overlayMode, setOverlayMode] = useState(false);
+  const [preLandmarks, setPreLandmarks] = useState<FacialLandmark[]>(INITIAL_LANDMARKS);
+  const [postLandmarks, setPostLandmarks] = useState<FacialLandmark[]>(INITIAL_LANDMARKS);
 
   const handlePreUpdate = useCallback((updates: { id: string; value: number }[]) => {
     setPreMeasurements(prev => {

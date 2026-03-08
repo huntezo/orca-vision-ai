@@ -20,6 +20,7 @@ const statusConfig: Record<string, { label: string; color: string; icon: typeof 
 };
 
 export default function ChangeControlPage() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [records, setRecords] = useState<ChangeRow[]>([]);
   const [loading, setLoading] = useState(true);

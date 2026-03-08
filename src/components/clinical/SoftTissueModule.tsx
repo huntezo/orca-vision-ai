@@ -148,6 +148,9 @@ export function SoftTissueModule() {
   const diagnosis = useMemo(() => generateFacialDiagnosis(measurements), [measurements]);
   const problemCount = diagnosis.filter(d => d.severity !== "normal").length;
 
+  const saveFacialMeasurements = useSaveFacialMeasurements();
+  const saveReport = useSaveReport();
+
   const handleExportPDF = useCallback(() => {
     const reportData: FacialReportData = {
       patient: { name: "Sarah Johnson", id: "P-1001", age: "28y", gender: "Female", doctor: "Dr. Ahmad Hassan", caseId: "CASE-1001" },
@@ -174,8 +177,6 @@ export function SoftTissueModule() {
   const saveEdit = (id: string) => { updateMeasurement(id, editValue); setEditingId(null); };
 
   const resetAll = () => { setMeasurements(initialMeasurements); };
-  const saveFacialMeasurements = useSaveFacialMeasurements();
-  const saveReport = useSaveReport();
 
   const handleSave = async () => {
     await saveFacialMeasurements("CASE-1001", measurements.map(m => ({

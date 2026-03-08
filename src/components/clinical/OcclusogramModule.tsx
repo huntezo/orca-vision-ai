@@ -138,6 +138,9 @@ export function OcclusogramModule() {
   const lowerAnalysis = useMemo(() => computeArchAnalysis(lowerTeeth, lowerPerimeter), [lowerTeeth, lowerPerimeter]);
   const bolton = useMemo(() => computeBoltonAnalysis(upperTeeth, lowerTeeth), [upperTeeth, lowerTeeth]);
 
+  const saveToothMeasurements = useSaveToothMeasurements();
+  const saveReport = useSaveReport();
+
   const handleExportPDF = useCallback(() => {
     const reportData: OcclusogramReportData = {
       patient: { name: "Sarah Johnson", id: "P-1001", age: "28y", gender: "Female", doctor: "Dr. Ahmad Hassan", caseId: "CASE-1001" },
@@ -163,9 +166,6 @@ export function OcclusogramModule() {
     setUpperPerimeter(80.0);
     setLowerPerimeter(68.0);
   };
-
-  const saveToothMeasurements = useSaveToothMeasurements();
-  const saveReport = useSaveReport();
 
   const handleSave = async () => {
     await saveToothMeasurements("CASE-1001", upperTeeth, lowerTeeth, upperAnalysis, lowerAnalysis);

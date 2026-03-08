@@ -19,6 +19,10 @@ import CaseWorkspacePage from "./pages/CaseWorkspacePage";
 import { lazy, Suspense } from "react";
 const Visualization3DPage = lazy(() => import("./pages/Visualization3DPage"));
 const SimulationWorkspacePage = lazy(() => import("./pages/SimulationWorkspacePage"));
+const SuperAdminLayout = lazy(() => import("./pages/super-admin/SuperAdminLayout"));
+const SuperAdminDashboard = lazy(() => import("./pages/super-admin/SuperAdminDashboard"));
+const TenantsPage = lazy(() => import("./pages/super-admin/TenantsPage"));
+const PlansPage = lazy(() => import("./pages/super-admin/PlansPage"));
 import AIProvidersPage from "./pages/AIProvidersPage";
 import AdminPage from "./pages/AdminPage";
 import UsersPage from "./pages/admin/UsersPage";
@@ -116,6 +120,13 @@ const App = () => (
               <Route path="ai-mapping" element={<AIMappingPage />} />
               <Route path="clinic" element={<ClinicSettingsPage />} />
               <Route path="simulation-settings" element={<SimulationSettingsPage />} />
+            </Route>
+
+            {/* Super Admin — Protected */}
+            <Route path="/super-admin" element={<ProtectedRoute><Suspense fallback={<div className="p-6">Loading...</div>}><SuperAdminLayout /></Suspense></ProtectedRoute>}>
+              <Route index element={<Suspense fallback={<div className="p-6">Loading...</div>}><SuperAdminDashboard /></Suspense>} />
+              <Route path="tenants" element={<Suspense fallback={<div className="p-6">Loading...</div>}><TenantsPage /></Suspense>} />
+              <Route path="plans" element={<Suspense fallback={<div className="p-6">Loading...</div>}><PlansPage /></Suspense>} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

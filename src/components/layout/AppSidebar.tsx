@@ -5,9 +5,11 @@ import {
   Settings, Shield, ChevronLeft, ChevronRight,
   Activity, Database, Server, FileText,
   Stethoscope, UserCog, BarChart3, Cpu, FolderOpen, Map,
-  ClipboardCheck, Target, AlertTriangle, GitBranch, Eye, FileCheck, Box
+  ClipboardCheck, Target, AlertTriangle, GitBranch, Eye, FileCheck, Box,
+  Crown
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSuperAdmin } from "@/hooks/use-super-admin";
 
 interface NavItem {
   title: string;
@@ -64,6 +66,7 @@ const adminNav: NavItem[] = [
 export function AppSidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
+  const { isSuperAdmin } = useSuperAdmin();
 
   const isActive = (href: string) => location.pathname === href || (href.includes("/cases/") && location.pathname.startsWith("/app/cases/"));
 
@@ -133,6 +136,9 @@ export function AppSidebar() {
         {renderSection("Validation", validationNav)}
         {renderSection("Regulatory", regulatoryNav)}
         {renderSection("Administration", adminNav)}
+        {isSuperAdmin && renderSection("Platform", [
+          { title: "Super Admin", href: "/super-admin", icon: Crown, badge: "SA" },
+        ])}
       </div>
 
       {/* Collapse toggle */}

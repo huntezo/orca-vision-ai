@@ -316,10 +316,10 @@ export default function AnalysisPage() {
             </button>
             <div className="flex items-center gap-2">
               <button onClick={handleExportPDF} className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary transition-colors">
-                <Download className="h-4 w-4" /> Export PDF
+                <Download className="h-4 w-4" /> {t("export_pdf")}
               </button>
               <button onClick={handleSaveToPatient} className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary transition-colors">
-                <FileText className="h-4 w-4" /> Save to Patient
+                <FileText className="h-4 w-4" /> {t("save_to_patient")}
               </button>
             </div>
           </div>

@@ -55,6 +55,18 @@ export interface TenantMember {
   role: string;
   is_owner: boolean;
   created_at: string;
+  profile?: { full_name: string | null; avatar_url: string | null } | null;
+  email?: string;
+}
+
+export interface TenantInvite {
+  id: string;
+  tenant_id: string;
+  email: string;
+  role: string;
+  status: string;
+  created_at: string;
+  expires_at: string;
 }
 
 export function usePlans() {

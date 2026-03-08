@@ -51,6 +51,7 @@ const regulatoryNav: NavItem[] = [
 const adminNav: NavItem[] = [
   { title: "Overview", href: "/admin", icon: Shield },
   { title: "Users", href: "/admin/users", icon: UserCog },
+  { title: "Clinic Settings", href: "/admin/clinic", icon: Settings },
   { title: "AI Providers", href: "/admin/providers", icon: Server },
   { title: "AI Mapping", href: "/admin/ai-mapping", icon: Map },
   { title: "Analytics", href: "/admin/analytics", icon: BarChart3 },

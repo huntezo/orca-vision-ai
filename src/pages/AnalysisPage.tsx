@@ -258,7 +258,7 @@ export default function AnalysisPage() {
                   onChange={(e) => setClinicalNotes(e.target.value)}
                   className="mt-1.5 w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
                   rows={3}
-                  placeholder="Add clinical context for the AI analysis..."
+                  placeholder={t("add_clinical_context")}
                 />
               </div>
 

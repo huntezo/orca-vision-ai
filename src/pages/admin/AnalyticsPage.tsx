@@ -1,4 +1,8 @@
+import { useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, AreaChart, Area } from "recharts";
+import { Download, Calendar } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 const dailyUsage = [
   { day: "Mon", analyses: 45, reports: 12, logins: 28 },
@@ -34,12 +38,59 @@ const topUsers = [
   { name: "Fatima Al-Said", analyses: 312, dept: "Radiology" },
 ];
 
+type DateRange = "7d" | "30d" | "90d" | "1y";
+
 export default function AnalyticsPage() {
+  const [dateRange, setDateRange] = useState<DateRange>("30d");
+
+  const handleExport = () => {
+    const content = [
+      "ORCA Platform Analytics Report",
+      `Date Range: ${dateRange}`,
+      `Generated: ${new Date().toISOString()}`,
+      "",
+      "=== Summary ===",
+      "Total Analyses: 12,847",
+      "Active Users: 342",
+      "Reports Generated: 892",
+      "Avg Processing Time: 1.28s",
+      "",
+      "=== Daily Usage ===",
+      dailyUsage.map(d => `${d.day}: ${d.analyses} analyses, ${d.reports} reports`).join("\n"),
+      "",
+      "=== Top Users ===",
+      topUsers.map((u, i) => `${i + 1}. ${u.name} (${u.dept}) — ${u.analyses} analyses`).join("\n"),
+    ].join("\n");
+
+    const blob = new Blob([content], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `analytics_report_${dateRange}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Analytics report exported");
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Platform Analytics</h1>
-        <p className="text-sm text-muted-foreground mt-1">Usage metrics and performance insights</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Platform Analytics</h1>
+          <p className="text-sm text-muted-foreground mt-1">Usage metrics and performance insights</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center rounded-lg border border-input overflow-hidden">
+            {(["7d", "30d", "90d", "1y"] as DateRange[]).map(r => (
+              <button key={r} onClick={() => { setDateRange(r); toast.success(`Showing ${r} data`); }} className={cn("px-3 py-2 text-xs font-medium transition-colors", dateRange === r ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:text-foreground")}>
+                {r}
+              </button>
+            ))}
+          </div>
+          <button onClick={handleExport} className="flex items-center gap-2 rounded-lg border border-input px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary transition-colors">
+            <Download className="h-4 w-4" /> Export
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">

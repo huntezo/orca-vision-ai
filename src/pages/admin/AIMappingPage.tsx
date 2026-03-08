@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { ArrowRight, Check, AlertTriangle, Code, Eye, RefreshCw, Plus, Trash2, ChevronDown } from "lucide-react";
+import { ArrowRight, Check, AlertTriangle, Code, Eye, RefreshCw, Plus, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
 
 interface FieldMapping {
   id: string;
@@ -10,7 +11,7 @@ interface FieldMapping {
   active: boolean;
 }
 
-const sampleMappings: FieldMapping[] = [
+const INITIAL_MAPPINGS: FieldMapping[] = [
   { id: "m1", sourceField: "landmarks[].name", targetElement: "Point Label", type: "landmark", active: true },
   { id: "m2", sourceField: "landmarks[].x", targetElement: "X Coordinate", type: "landmark", active: true },
   { id: "m3", sourceField: "landmarks[].y", targetElement: "Y Coordinate", type: "landmark", active: true },
@@ -45,26 +46,63 @@ const sampleResponse = {
 
 const typeColors: Record<string, string> = {
   landmark: "bg-primary/10 text-primary",
-  measurement: "bg-accent/10 text-accent",
+  measurement: "bg-accent/10 text-accent-foreground",
   summary: "bg-success/10 text-success",
   recommendation: "bg-warning/10 text-warning",
   confidence: "bg-chart-5/10 text-chart-5",
   metadata: "bg-muted text-muted-foreground",
 };
 
+const mappingTypes: FieldMapping["type"][] = ["landmark", "measurement", "summary", "recommendation", "confidence", "metadata"];
+
 export default function AIMappingPage() {
-  const [mappings, setMappings] = useState(sampleMappings);
+  const [mappings, setMappings] = useState(INITIAL_MAPPINGS);
   const [showPreview, setShowPreview] = useState(false);
   const [testResult, setTestResult] = useState<"idle" | "valid" | "invalid">("idle");
   const [selectedProvider, setSelectedProvider] = useState("ceph-net-v2");
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newSource, setNewSource] = useState("");
+  const [newTarget, setNewTarget] = useState("");
+  const [newType, setNewType] = useState<FieldMapping["type"]>("landmark");
 
   const toggleMapping = (id: string) => {
     setMappings(prev => prev.map(m => m.id === id ? { ...m, active: !m.active } : m));
+    toast.success("Mapping toggled");
+  };
+
+  const deleteMapping = (id: string) => {
+    setMappings(prev => prev.filter(m => m.id !== id));
+    toast.success("Mapping removed");
   };
 
   const runTest = () => {
-    setTestResult("valid");
-    setTimeout(() => setTestResult("idle"), 3000);
+    const activeMappings = mappings.filter(m => m.active);
+    const allFound = activeMappings.every(m => {
+      const path = m.sourceField.replace("[]", "");
+      return path.split(".").reduce((o: any, k) => o?.[k] ?? o, sampleResponse) !== undefined || 
+             m.sourceField.includes("[]");
+    });
+    setTestResult(allFound ? "valid" : "invalid");
+    toast.success(allFound ? "Schema validation passed" : "Some fields could not be mapped");
+    setTimeout(() => setTestResult("idle"), 4000);
+  };
+
+  const handleAddMapping = () => {
+    if (!newSource.trim() || !newTarget.trim()) {
+      toast.error("Source field and target element are required");
+      return;
+    }
+    const m: FieldMapping = {
+      id: `m${Date.now()}`,
+      sourceField: newSource,
+      targetElement: newTarget,
+      type: newType,
+      active: true,
+    };
+    setMappings(prev => [...prev, m]);
+    setShowAddModal(false);
+    setNewSource(""); setNewTarget(""); setNewType("landmark");
+    toast.success("Mapping added");
   };
 
   return (
@@ -75,17 +113,49 @@ export default function AIMappingPage() {
           <p className="text-sm text-muted-foreground mt-1">Configure how AI response fields map to clinical UI elements</p>
         </div>
         <div className="flex items-center gap-2">
-          <select value={selectedProvider} onChange={e => setSelectedProvider(e.target.value)} className="rounded-lg border border-input bg-background px-3 py-2 text-sm">
+          <select value={selectedProvider} onChange={e => { setSelectedProvider(e.target.value); toast.success(`Switched to ${e.target.value}`); }} className="rounded-lg border border-input bg-background px-3 py-2 text-sm">
             <option value="ceph-net-v2">ceph-net-v2</option>
             <option value="dental-det-v1">dental-det-v1</option>
             <option value="cbct-seg-v1">cbct-seg-v1</option>
             <option value="custom">Custom Provider</option>
           </select>
-          <button className="flex items-center gap-2 rounded-lg medical-gradient px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
+          <button onClick={() => setShowAddModal(true)} className="flex items-center gap-2 rounded-lg medical-gradient px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
             <Plus className="h-4 w-4" /> Add Mapping
           </button>
         </div>
       </div>
+
+      {/* Add Mapping Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setShowAddModal(false)}>
+          <div className="w-full max-w-md rounded-xl bg-card border border-border p-6 shadow-xl" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-foreground">Add Field Mapping</h3>
+              <button onClick={() => setShowAddModal(false)} className="rounded p-1 hover:bg-secondary"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="text-sm font-medium text-foreground">Source Field (JSON path)</label>
+                <input value={newSource} onChange={e => setNewSource(e.target.value)} className="mt-1 w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-ring" placeholder="response.field_name" />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-foreground">Target UI Element</label>
+                <input value={newTarget} onChange={e => setNewTarget(e.target.value)} className="mt-1 w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" placeholder="Display Label" />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-foreground">Type</label>
+                <select value={newType} onChange={e => setNewType(e.target.value as FieldMapping["type"])} className="mt-1 w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm">
+                  {mappingTypes.map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+            </div>
+            <div className="mt-4 flex gap-2">
+              <button onClick={handleAddMapping} className="flex-1 rounded-lg medical-gradient px-4 py-2.5 text-sm font-semibold text-primary-foreground">Add Mapping</button>
+              <button onClick={() => setShowAddModal(false)} className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary">Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Mapping Table */}
@@ -96,7 +166,7 @@ export default function AIMappingPage() {
           </div>
           <div className="max-h-[600px] overflow-y-auto">
             {mappings.map(m => (
-              <div key={m.id} className={cn("flex items-center gap-3 px-5 py-3 border-b border-border last:border-0 transition-colors", m.active ? "bg-transparent" : "bg-secondary/20 opacity-60")}>
+              <div key={m.id} className={cn("flex items-center gap-3 px-5 py-3 border-b border-border last:border-0 transition-colors group", m.active ? "bg-transparent" : "bg-secondary/20 opacity-60")}>
                 <button onClick={() => toggleMapping(m.id)} className={cn("h-4 w-4 rounded border shrink-0 flex items-center justify-center transition-colors", m.active ? "bg-primary border-primary" : "border-input")}>
                   {m.active && <Check className="h-2.5 w-2.5 text-primary-foreground" />}
                 </button>
@@ -110,6 +180,9 @@ export default function AIMappingPage() {
                 <span className={cn("rounded-full px-2 py-0.5 text-[9px] font-medium capitalize", typeColors[m.type])}>
                   {m.type}
                 </span>
+                <button onClick={() => deleteMapping(m.id)} className="opacity-0 group-hover:opacity-100 rounded p-1 text-muted-foreground hover:text-destructive transition-all" title="Remove">
+                  <Trash2 className="h-3 w-3" />
+                </button>
               </div>
             ))}
           </div>
@@ -138,9 +211,14 @@ export default function AIMappingPage() {
                 <span className="text-sm font-medium text-success">Schema validation passed — all fields mapped successfully</span>
               </div>
             )}
+            {testResult === "invalid" && (
+              <div className="mt-3 flex items-center gap-2 rounded-lg bg-warning/10 px-4 py-2.5">
+                <AlertTriangle className="h-4 w-4 text-warning" />
+                <span className="text-sm font-medium text-warning">Some fields could not be resolved in the sample response</span>
+              </div>
+            )}
           </div>
 
-          {/* Visual Mapping Preview */}
           {showPreview && (
             <div className="stat-card">
               <h3 className="text-sm font-semibold text-foreground mb-3">Visual Mapping Preview</h3>
@@ -176,7 +254,6 @@ export default function AIMappingPage() {
             </div>
           )}
 
-          {/* Provider Compatibility */}
           <div className="stat-card">
             <h3 className="text-sm font-semibold text-foreground mb-3">Provider Compatibility</h3>
             <div className="space-y-2">
@@ -186,14 +263,10 @@ export default function AIMappingPage() {
                 { name: "cbct-seg-v1", status: "partial", fields: 8 },
               ].map(p => (
                 <div key={p.name} className="flex items-center justify-between rounded-lg border border-border px-4 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-mono font-medium text-foreground">{p.name}</span>
-                  </div>
+                  <span className="text-sm font-mono font-medium text-foreground">{p.name}</span>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-muted-foreground">{p.fields} fields</span>
-                    <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium capitalize",
-                      p.status === "compatible" ? "bg-success/10 text-success" : "bg-warning/10 text-warning"
-                    )}>{p.status}</span>
+                    <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium capitalize", p.status === "compatible" ? "bg-success/10 text-success" : "bg-warning/10 text-warning")}>{p.status}</span>
                   </div>
                 </div>
               ))}

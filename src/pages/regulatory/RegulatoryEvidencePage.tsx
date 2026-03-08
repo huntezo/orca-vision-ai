@@ -1,28 +1,16 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import {
   Shield, Plus, Search, FileText, CheckCircle, Clock, XCircle,
-  Link2, Download, Eye, FolderOpen, AlertTriangle, X
+  Link2, Download, Eye, FolderOpen, AlertTriangle, X, Loader2
 } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import type { Tables } from "@/integrations/supabase/types";
 
+type EvidenceRow = Tables<"evidence_items">;
 type EvidenceStatus = "draft" | "pending_review" | "approved" | "rejected";
-
-interface EvidenceItem {
-  id: string; title: string; category: string; description: string;
-  modelVersion?: string; dataset?: string; owner: string;
-  status: EvidenceStatus; files: number; createdAt: string; approvedAt?: string;
-}
-
-const INITIAL_EVIDENCE: EvidenceItem[] = [
-  { id: "ev-001", title: "CephNet v3.2 Validation Report", category: "clinical_validation", description: "Comprehensive landmark detection accuracy report against 500-case benchmark dataset", modelVersion: "v3.2.0", dataset: "Ceph Lateral Benchmark v3", owner: "Dr. Hassan", status: "approved", files: 3, createdAt: "2026-02-15", approvedAt: "2026-03-01" },
-  { id: "ev-002", title: "Model Training Documentation", category: "training_evidence", description: "Training methodology, hyperparameters, data augmentation, and convergence analysis for CephNet v3.2", modelVersion: "v3.2.0", owner: "ML Team", status: "approved", files: 5, createdAt: "2026-01-20", approvedAt: "2026-02-10" },
-  { id: "ev-003", title: "Performance Benchmark — Q1 2026", category: "benchmark_report", description: "Quarterly performance summary across all active models and production datasets", owner: "QA Team", status: "pending_review", files: 2, createdAt: "2026-03-05" },
-  { id: "ev-004", title: "Security Penetration Test Results", category: "security_compliance", description: "Third-party penetration testing report for ORCA platform infrastructure", owner: "Security Team", status: "approved", files: 1, createdAt: "2025-12-01", approvedAt: "2025-12-20" },
-  { id: "ev-005", title: "Risk Management File — v2.1", category: "risk_management", description: "Complete risk analysis per ISO 14971 including FMEA, risk matrix, and mitigation strategy", owner: "Regulatory", status: "approved", files: 4, createdAt: "2025-11-15", approvedAt: "2026-01-05" },
-  { id: "ev-006", title: "Software Release Notes v3.2", category: "release_notes", description: "Detailed changelog, feature list, and regression testing results for software release v3.2", modelVersion: "v3.2.0", owner: "Engineering", status: "draft", files: 1, createdAt: "2026-03-07" },
-  { id: "ev-007", title: "Post-Market Surveillance — 2025 Annual", category: "post_market", description: "Annual post-market monitoring summary including complaint trends, corrections, and field actions", owner: "Regulatory", status: "pending_review", files: 2, createdAt: "2026-02-01" },
-];
 
 const categoryLabels: Record<string, { label: string; icon: typeof FileText }> = {
   clinical_validation: { label: "Clinical Validation", icon: CheckCircle },
@@ -42,15 +30,27 @@ const statusConfig: Record<EvidenceStatus, { label: string; color: string; icon:
 };
 
 export default function RegulatoryEvidencePage() {
-  const [evidence, setEvidence] = useState(INITIAL_EVIDENCE);
+  const { user } = useAuth();
+  const [evidence, setEvidence] = useState<EvidenceRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState<string>("all");
-  const [viewEv, setViewEv] = useState<EvidenceItem | null>(null);
+  const [viewEv, setViewEv] = useState<EvidenceRow | null>(null);
   const [showNew, setShowNew] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [newCategory, setNewCategory] = useState("clinical_validation");
   const [newOwner, setNewOwner] = useState("");
+
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("evidence_items").select("*").order("created_at", { ascending: false })
+      .then(({ data, error }) => {
+        if (error) { toast.error("Failed to load evidence"); console.error(error); }
+        else setEvidence(data || []);
+        setLoading(false);
+      });
+  }, [user]);
 
   const filtered = evidence.filter(e => {
     if (filterCategory !== "all" && e.category !== filterCategory) return false;
@@ -61,26 +61,32 @@ export default function RegulatoryEvidencePage() {
   const approvedCount = evidence.filter(e => e.status === "approved").length;
   const pendingCount = evidence.filter(e => e.status === "pending_review").length;
 
-  const handleDownload = (ev: EvidenceItem) => {
-    const content = `Evidence: ${ev.title}\nCategory: ${categoryLabels[ev.category]?.label}\nOwner: ${ev.owner}\nStatus: ${ev.status}\nModel: ${ev.modelVersion || "N/A"}\nDataset: ${ev.dataset || "N/A"}\nFiles: ${ev.files}\nCreated: ${ev.createdAt}\nApproved: ${ev.approvedAt || "N/A"}\n\nDescription: ${ev.description}`;
+  const handleDownload = (ev: EvidenceRow) => {
+    const content = `Evidence: ${ev.title}\nCategory: ${categoryLabels[ev.category]?.label || ev.category}\nOwner: ${ev.owner || "N/A"}\nStatus: ${ev.status}\nModel: ${ev.model_version || "N/A"}\nDataset: ${ev.dataset_ref || "N/A"}\nFiles: ${ev.file_paths?.length || 0}\nCreated: ${ev.created_at}\nApproved: ${ev.approved_at || "N/A"}\n\nDescription: ${ev.description || ""}`;
     const blob = new Blob([content], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url; a.download = `${ev.id}_${ev.title.replace(/\s+/g, "_")}.txt`; a.click();
+    const a = document.createElement("a"); a.href = url; a.download = `${ev.title.replace(/\s+/g, "_")}.txt`; a.click();
     URL.revokeObjectURL(url); toast.success(`Downloaded ${ev.title}`);
   };
 
-  const handleNew = () => {
-    if (!newTitle.trim()) { toast.error("Please enter a title"); return; }
-    const newItem: EvidenceItem = {
-      id: `ev-${String(evidence.length + 1).padStart(3, "0")}`,
-      title: newTitle.trim(), category: newCategory, description: newDesc.trim() || "New evidence item",
-      owner: newOwner.trim() || "Current User", status: "draft", files: 0,
-      createdAt: new Date().toISOString().split("T")[0],
-    };
-    setEvidence(prev => [newItem, ...prev]);
+  const handleNew = async () => {
+    if (!newTitle.trim() || !user) { toast.error("Please enter a title"); return; }
+    const { data, error } = await supabase.from("evidence_items").insert({
+      title: newTitle.trim(),
+      category: newCategory,
+      description: newDesc.trim() || "New evidence item",
+      owner: newOwner.trim() || "Current User",
+      status: "draft" as const,
+      file_paths: [],
+      user_id: user.id,
+    }).select().single();
+    if (error) { toast.error("Failed to create evidence"); console.error(error); return; }
+    setEvidence(prev => [data, ...prev]);
     setShowNew(false); setNewTitle(""); setNewDesc(""); setNewOwner("");
-    toast.success(`Evidence "${newItem.title}" created`);
+    toast.success(`Evidence "${data.title}" created`);
   };
+
+  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
 
   return (
     <div className="space-y-6">
@@ -114,7 +120,8 @@ export default function RegulatoryEvidencePage() {
         {filtered.length === 0 ? (
           <div className="stat-card text-center py-12"><p className="text-sm text-muted-foreground">No evidence items found.</p></div>
         ) : filtered.map(ev => {
-          const st = statusConfig[ev.status]; const cat = categoryLabels[ev.category];
+          const st = statusConfig[ev.status as EvidenceStatus] || statusConfig.draft;
+          const cat = categoryLabels[ev.category];
           return (
             <div key={ev.id} className="stat-card hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between gap-4">
@@ -126,10 +133,10 @@ export default function RegulatoryEvidencePage() {
                   <p className="text-xs text-muted-foreground mb-2">{ev.description}</p>
                   <div className="flex items-center gap-3 text-[10px] text-muted-foreground flex-wrap">
                     {cat && <span className="flex items-center gap-1 font-medium text-foreground"><cat.icon className="h-3 w-3" /> {cat.label}</span>}
-                    <span>•</span><span>{ev.owner}</span>
-                    {ev.modelVersion && <><span>•</span><span>Model {ev.modelVersion}</span></>}
-                    {ev.dataset && <><span>•</span><span className="flex items-center gap-1"><Link2 className="h-3 w-3" /> {ev.dataset}</span></>}
-                    <span>•</span><span>{ev.files} file{ev.files > 1 ? "s" : ""}</span>
+                    <span>•</span><span>{ev.owner || "N/A"}</span>
+                    {ev.model_version && <><span>•</span><span>Model {ev.model_version}</span></>}
+                    {ev.dataset_ref && <><span>•</span><span className="flex items-center gap-1"><Link2 className="h-3 w-3" /> {ev.dataset_ref}</span></>}
+                    <span>•</span><span>{ev.file_paths?.length || 0} file{(ev.file_paths?.length || 0) > 1 ? "s" : ""}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -150,11 +157,11 @@ export default function RegulatoryEvidencePage() {
               <button onClick={() => setViewEv(null)} className="rounded p-1 hover:bg-secondary"><X className="h-5 w-5 text-muted-foreground" /></button>
             </div>
             <div className="grid grid-cols-2 gap-3 mb-4">
-              {[{ l: "Category", v: categoryLabels[viewEv.category]?.label }, { l: "Owner", v: viewEv.owner }, { l: "Status", v: viewEv.status }, { l: "Files", v: String(viewEv.files) }, { l: "Model", v: viewEv.modelVersion || "N/A" }, { l: "Created", v: viewEv.createdAt }].map(i => (
+              {[{ l: "Category", v: categoryLabels[viewEv.category]?.label || viewEv.category }, { l: "Owner", v: viewEv.owner || "N/A" }, { l: "Status", v: viewEv.status }, { l: "Files", v: String(viewEv.file_paths?.length || 0) }, { l: "Model", v: viewEv.model_version || "N/A" }, { l: "Created", v: new Date(viewEv.created_at).toLocaleDateString() }].map(i => (
                 <div key={i.l} className="rounded-lg border border-border p-3"><p className="text-xs text-muted-foreground">{i.l}</p><p className="text-sm font-medium text-foreground capitalize">{i.v}</p></div>
               ))}
             </div>
-            <div className="rounded-lg border border-border p-3 mb-4"><p className="text-xs text-muted-foreground">Description</p><p className="text-sm text-foreground mt-1">{viewEv.description}</p></div>
+            <div className="rounded-lg border border-border p-3 mb-4"><p className="text-xs text-muted-foreground">Description</p><p className="text-sm text-foreground mt-1">{viewEv.description || "No description"}</p></div>
             <div className="flex justify-end gap-2">
               <button onClick={() => handleDownload(viewEv)} className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary"><Download className="h-4 w-4" /> Download</button>
               <button onClick={() => setViewEv(null)} className="rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground">Close</button>

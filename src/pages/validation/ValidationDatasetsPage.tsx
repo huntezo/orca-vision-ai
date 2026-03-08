@@ -1,36 +1,16 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import {
   Database, Plus, Search, Lock, Unlock, Eye, MoreHorizontal,
-  CheckCircle, Clock, Archive, FileEdit, Users, Download, X, Trash2
+  CheckCircle, Clock, Archive, FileEdit, Users, Download, X, Trash2, Loader2
 } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import type { Tables } from "@/integrations/supabase/types";
 
+type DatasetRow = Tables<"validation_datasets">;
 type DatasetStatus = "draft" | "in_review" | "approved" | "archived";
-
-interface ValidationDataset {
-  id: string;
-  name: string;
-  description: string;
-  modality: string;
-  annotationType: string;
-  caseCount: number;
-  status: DatasetStatus;
-  version: number;
-  frozen: boolean;
-  reviewers: string[];
-  createdAt: string;
-  approvedAt?: string;
-}
-
-const INITIAL_DATASETS: ValidationDataset[] = [
-  { id: "ds-001", name: "Ceph Lateral Benchmark v3", description: "Gold-standard lateral cephalometric dataset with 19-landmark consensus annotations", modality: "cephalometric", annotationType: "landmarks", caseCount: 500, status: "approved", version: 3, frozen: true, reviewers: ["Dr. Hassan", "Dr. Kim", "Dr. Müller"], createdAt: "2025-11-15", approvedAt: "2026-01-20" },
-  { id: "ds-002", name: "Panoramic OPG Validation Set", description: "Panoramic radiographs annotated for tooth detection and pathology classification", modality: "panoramic", annotationType: "classification", caseCount: 320, status: "in_review", version: 2, frozen: false, reviewers: ["Dr. Patel", "Dr. Chen"], createdAt: "2026-01-10" },
-  { id: "ds-003", name: "CBCT Axial Slice Dataset", description: "CBCT axial slices with segmentation masks for implant planning validation", modality: "cbct", annotationType: "segmentation", caseCount: 150, status: "draft", version: 1, frozen: false, reviewers: [], createdAt: "2026-02-28" },
-  { id: "ds-004", name: "Facial Profile Analysis Set", description: "Lateral facial photographs with soft-tissue landmark annotations", modality: "facial", annotationType: "landmarks", caseCount: 275, status: "approved", version: 2, frozen: true, reviewers: ["Dr. Hassan", "Dr. Santos"], createdAt: "2025-09-01", approvedAt: "2025-12-15" },
-  { id: "ds-005", name: "Intraoral Photo Classification", description: "Intraoral photographs annotated for caries detection and periodontal staging", modality: "intraoral", annotationType: "classification", caseCount: 800, status: "in_review", version: 1, frozen: false, reviewers: ["Dr. Kim", "Dr. Patel", "Dr. Chen", "Dr. Müller"], createdAt: "2026-02-01" },
-  { id: "ds-006", name: "Occlusogram Reference Set", description: "Archived occlusogram dataset — superseded by v2", modality: "occlusogram", annotationType: "measurements", caseCount: 90, status: "archived", version: 1, frozen: true, reviewers: ["Dr. Hassan"], createdAt: "2024-06-01", approvedAt: "2024-08-01" },
-];
 
 const statusConfig: Record<DatasetStatus, { label: string; icon: typeof CheckCircle; color: string }> = {
   draft: { label: "Draft", icon: FileEdit, color: "text-muted-foreground bg-muted/50" },
@@ -48,19 +28,33 @@ const modalityOptions = Object.keys(modalityLabels);
 const annotationOptions = ["landmarks", "classification", "segmentation", "measurements"];
 
 export default function ValidationDatasetsPage() {
-  const [datasets, setDatasets] = useState<ValidationDataset[]>(INITIAL_DATASETS);
+  const { user } = useAuth();
+  const [datasets, setDatasets] = useState<DatasetRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("all");
-  const [viewDs, setViewDs] = useState<ValidationDataset | null>(null);
+  const [viewDs, setViewDs] = useState<DatasetRow | null>(null);
   const [showNew, setShowNew] = useState(false);
   const [moreMenu, setMoreMenu] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<ValidationDataset | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<DatasetRow | null>(null);
 
-  // New form
   const [newName, setNewName] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [newModality, setNewModality] = useState("cephalometric");
   const [newAnnotation, setNewAnnotation] = useState("landmarks");
+
+  const fetchDatasets = async () => {
+    if (!user) return;
+    const { data, error } = await supabase
+      .from("validation_datasets")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) { toast.error("Failed to load datasets"); console.error(error); }
+    else setDatasets(data || []);
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchDatasets(); }, [user]);
 
   const filtered = datasets.filter(d => {
     if (filterStatus !== "all" && d.status !== filterStatus) return false;
@@ -76,46 +70,61 @@ export default function ValidationDatasetsPage() {
     archived: datasets.filter(d => d.status === "archived").length,
   };
 
-  const handleNew = () => {
-    if (!newName.trim()) { toast.error("Please enter a name"); return; }
-    const newDs: ValidationDataset = {
-      id: `ds-${String(datasets.length + 1).padStart(3, "0")}`,
-      name: newName.trim(), description: newDesc.trim() || "New validation dataset",
-      modality: newModality, annotationType: newAnnotation, caseCount: 0,
-      status: "draft", version: 1, frozen: false, reviewers: [],
-      createdAt: new Date().toISOString().split("T")[0],
-    };
-    setDatasets(prev => [newDs, ...prev]);
+  const handleNew = async () => {
+    if (!newName.trim() || !user) { toast.error("Please enter a name"); return; }
+    const { data, error } = await supabase.from("validation_datasets").insert({
+      name: newName.trim(),
+      description: newDesc.trim() || "New validation dataset",
+      modality: newModality,
+      annotation_type: newAnnotation,
+      case_count: 0,
+      status: "draft" as const,
+      version: 1,
+      frozen: false,
+      reviewer_ids: [],
+      user_id: user.id,
+    }).select().single();
+    if (error) { toast.error("Failed to create dataset"); console.error(error); return; }
+    setDatasets(prev => [data, ...prev]);
     setShowNew(false); setNewName(""); setNewDesc("");
-    toast.success(`Dataset "${newDs.name}" created`);
+    toast.success(`Dataset "${data.name}" created`);
   };
 
-  const handleDownload = (ds: ValidationDataset) => {
-    const content = `Validation Dataset: ${ds.name}\nID: ${ds.id}\nModality: ${modalityLabels[ds.modality]}\nAnnotation: ${ds.annotationType}\nCases: ${ds.caseCount}\nVersion: v${ds.version}\nStatus: ${ds.status}\nFrozen: ${ds.frozen}\nReviewers: ${ds.reviewers.join(", ") || "None"}\nCreated: ${ds.createdAt}\n${ds.approvedAt ? `Approved: ${ds.approvedAt}` : ""}\nDescription: ${ds.description}`;
+  const handleDownload = (ds: DatasetRow) => {
+    const content = `Validation Dataset: ${ds.name}\nID: ${ds.id}\nModality: ${modalityLabels[ds.modality] || ds.modality}\nAnnotation: ${ds.annotation_type}\nCases: ${ds.case_count}\nVersion: v${ds.version}\nStatus: ${ds.status}\nFrozen: ${ds.frozen}\nReviewers: ${ds.reviewer_ids?.join(", ") || "None"}\nCreated: ${ds.created_at}\n${ds.approved_at ? `Approved: ${ds.approved_at}` : ""}\nDescription: ${ds.description || ""}`;
     const blob = new Blob([content], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url; a.download = `${ds.id}_${ds.name.replace(/\s+/g, "_")}.txt`; a.click();
+    const a = document.createElement("a"); a.href = url; a.download = `${ds.name.replace(/\s+/g, "_")}.txt`; a.click();
     URL.revokeObjectURL(url);
     toast.success(`Exported ${ds.name}`);
   };
 
-  const handleFreeze = (ds: ValidationDataset) => {
+  const handleFreeze = async (ds: DatasetRow) => {
+    const { error } = await supabase.from("validation_datasets").update({ frozen: !ds.frozen }).eq("id", ds.id);
+    if (error) { toast.error("Failed to update"); return; }
     setDatasets(prev => prev.map(d => d.id === ds.id ? { ...d, frozen: !d.frozen } : d));
     toast.success(`${ds.name} ${ds.frozen ? "unfrozen" : "frozen"}`);
     setMoreMenu(null);
   };
 
-  const handleArchive = (ds: ValidationDataset) => {
-    setDatasets(prev => prev.map(d => d.id === ds.id ? { ...d, status: d.status === "archived" ? "draft" : "archived" as DatasetStatus } : d));
+  const handleArchive = async (ds: DatasetRow) => {
+    const newStatus = ds.status === "archived" ? "draft" : "archived";
+    const { error } = await supabase.from("validation_datasets").update({ status: newStatus as any }).eq("id", ds.id);
+    if (error) { toast.error("Failed to update"); return; }
+    setDatasets(prev => prev.map(d => d.id === ds.id ? { ...d, status: newStatus as any } : d));
     toast.success(`${ds.name} ${ds.status === "archived" ? "restored" : "archived"}`);
     setMoreMenu(null);
   };
 
-  const handleDelete = (ds: ValidationDataset) => {
+  const handleDelete = async (ds: DatasetRow) => {
+    const { error } = await supabase.from("validation_datasets").delete().eq("id", ds.id);
+    if (error) { toast.error("Failed to delete"); return; }
     setDatasets(prev => prev.filter(d => d.id !== ds.id));
     setConfirmDelete(null); setMoreMenu(null);
     toast.success(`${ds.name} deleted`);
   };
+
+  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
 
   return (
     <div className="space-y-6">
@@ -151,7 +160,7 @@ export default function ValidationDatasetsPage() {
         {filtered.length === 0 ? (
           <div className="stat-card text-center py-12"><p className="text-sm text-muted-foreground">No datasets found.</p></div>
         ) : filtered.map(ds => {
-          const st = statusConfig[ds.status];
+          const st = statusConfig[ds.status as DatasetStatus] || statusConfig.draft;
           return (
             <div key={ds.id} className="stat-card hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between gap-4">
@@ -164,8 +173,8 @@ export default function ValidationDatasetsPage() {
                   <p className="text-xs text-muted-foreground mb-2">{ds.description}</p>
                   <div className="flex items-center gap-4 text-[10px] text-muted-foreground flex-wrap">
                     <span className="font-medium text-foreground">{modalityLabels[ds.modality] || ds.modality}</span>
-                    <span>•</span><span>{ds.caseCount} cases</span><span>•</span><span>v{ds.version}</span><span>•</span><span>{ds.annotationType}</span>
-                    {ds.reviewers.length > 0 && (<><span>•</span><span className="flex items-center gap-1"><Users className="h-3 w-3" /> {ds.reviewers.length} reviewers</span></>)}
+                    <span>•</span><span>{ds.case_count} cases</span><span>•</span><span>v{ds.version}</span><span>•</span><span>{ds.annotation_type}</span>
+                    {(ds.reviewer_ids?.length || 0) > 0 && (<><span>•</span><span className="flex items-center gap-1"><Users className="h-3 w-3" /> {ds.reviewer_ids?.length} reviewers</span></>)}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -194,7 +203,6 @@ export default function ValidationDatasetsPage() {
         })}
       </div>
 
-      {/* View Modal */}
       {viewDs && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setViewDs(null)}>
           <div className="w-full max-w-lg rounded-xl border border-border bg-background p-6 shadow-xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
@@ -203,11 +211,11 @@ export default function ValidationDatasetsPage() {
               <button onClick={() => setViewDs(null)} className="rounded p-1 hover:bg-secondary"><X className="h-5 w-5 text-muted-foreground" /></button>
             </div>
             <div className="grid grid-cols-2 gap-3 mb-4">
-              {[{ l: "Modality", v: modalityLabels[viewDs.modality] }, { l: "Annotation", v: viewDs.annotationType }, { l: "Cases", v: String(viewDs.caseCount) }, { l: "Version", v: `v${viewDs.version}` }, { l: "Status", v: viewDs.status }, { l: "Frozen", v: viewDs.frozen ? "Yes" : "No" }, { l: "Created", v: viewDs.createdAt }, { l: "Reviewers", v: viewDs.reviewers.join(", ") || "None" }].map(i => (
+              {[{ l: "Modality", v: modalityLabels[viewDs.modality] || viewDs.modality }, { l: "Annotation", v: viewDs.annotation_type }, { l: "Cases", v: String(viewDs.case_count) }, { l: "Version", v: `v${viewDs.version}` }, { l: "Status", v: viewDs.status }, { l: "Frozen", v: viewDs.frozen ? "Yes" : "No" }, { l: "Created", v: new Date(viewDs.created_at).toLocaleDateString() }, { l: "Reviewers", v: viewDs.reviewer_ids?.join(", ") || "None" }].map(i => (
                 <div key={i.l} className="rounded-lg border border-border p-3"><p className="text-xs text-muted-foreground">{i.l}</p><p className="text-sm font-medium text-foreground capitalize">{i.v}</p></div>
               ))}
             </div>
-            <div className="rounded-lg border border-border p-3 mb-4"><p className="text-xs text-muted-foreground">Description</p><p className="text-sm text-foreground mt-1">{viewDs.description}</p></div>
+            <div className="rounded-lg border border-border p-3 mb-4"><p className="text-xs text-muted-foreground">Description</p><p className="text-sm text-foreground mt-1">{viewDs.description || "No description"}</p></div>
             <div className="flex justify-end gap-2">
               <button onClick={() => handleDownload(viewDs)} className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary"><Download className="h-4 w-4" /> Export</button>
               <button onClick={() => setViewDs(null)} className="rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground">Close</button>
@@ -216,7 +224,6 @@ export default function ValidationDatasetsPage() {
         </div>
       )}
 
-      {/* New Modal */}
       {showNew && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setShowNew(false)}>
           <div className="w-full max-w-md rounded-xl border border-border bg-background p-6 shadow-xl" onClick={e => e.stopPropagation()}>
@@ -240,7 +247,6 @@ export default function ValidationDatasetsPage() {
         </div>
       )}
 
-      {/* Delete Confirmation */}
       {confirmDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setConfirmDelete(null)}>
           <div className="w-full max-w-sm rounded-xl border border-border bg-background p-6 shadow-xl" onClick={e => e.stopPropagation()}>

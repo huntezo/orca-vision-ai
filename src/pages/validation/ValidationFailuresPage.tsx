@@ -1,35 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import {
   AlertTriangle, XCircle, Eye, MessageSquare, RotateCcw, Send,
-  Filter, Search, CheckCircle, Clock, UserCheck
+  Filter, Search, CheckCircle, Clock, UserCheck, Loader2
 } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import type { Tables } from "@/integrations/supabase/types";
 
-interface FailureCase {
-  id: string;
-  caseRef: string;
-  errorCategory: string;
-  severity: "low" | "medium" | "high" | "critical";
-  modelVersion: string;
-  expectedSummary: string;
-  actualSummary: string;
-  rootCause?: string;
-  reviewerNotes?: string;
-  actionTaken?: string;
-  sendToRetrain: boolean;
-  status: "open" | "investigating" | "resolved" | "wont_fix";
-  createdAt: string;
-}
-
-const INITIAL_FAILURES: FailureCase[] = [
-  { id: "fc-001", caseRef: "VAL-CEPH-0042", errorCategory: "landmark_misplaced", severity: "high", modelVersion: "v3.2.0", expectedSummary: "Porion at (45.2, 31.8)", actualSummary: "Porion at (42.1, 29.3) — 3.8mm error", rootCause: "Ear rod artifact causing false edge detection", reviewerNotes: "Consistent issue with metallic artifacts", actionTaken: "Added to retrain set with augmented artifact data", sendToRetrain: true, status: "resolved", createdAt: "2026-03-01" },
-  { id: "fc-002", caseRef: "VAL-CEPH-0187", errorCategory: "wrong_measurement", severity: "medium", modelVersion: "v3.2.0", expectedSummary: "SNA = 82°", actualSummary: "SNA = 78° — 4° deviation", rootCause: "Nasion placement 2mm inferior to consensus", sendToRetrain: false, status: "investigating", createdAt: "2026-03-02" },
-  { id: "fc-003", caseRef: "VAL-PANO-0098", errorCategory: "wrong_diagnosis", severity: "critical", modelVersion: "PanoNet v1.4", expectedSummary: "Periapical lesion on #36", actualSummary: "No pathology detected — false negative", rootCause: "Low-contrast lesion below model confidence threshold", sendToRetrain: true, status: "open", createdAt: "2026-03-04" },
-  { id: "fc-004", caseRef: "VAL-CEPH-0321", errorCategory: "landmark_missed", severity: "high", modelVersion: "v3.2.0", expectedSummary: "All 19 landmarks detected", actualSummary: "Gonion not detected — 18/19 landmarks", sendToRetrain: true, status: "open", createdAt: "2026-03-05" },
-  { id: "fc-005", caseRef: "VAL-FACE-0055", errorCategory: "confidence_mismatch", severity: "low", modelVersion: "FacialNet v2.0", expectedSummary: "High confidence (>0.9)", actualSummary: "Confidence 0.72 despite correct placement", status: "open", sendToRetrain: false, createdAt: "2026-03-06" },
-  { id: "fc-006", caseRef: "VAL-CEPH-0400", errorCategory: "provider_timeout", severity: "medium", modelVersion: "v3.2.0", expectedSummary: "Response in <30s", actualSummary: "Provider timeout at 60s — no result", rootCause: "Edge node memory pressure during batch eval", status: "resolved", actionTaken: "Increased memory allocation on edge node", sendToRetrain: false, createdAt: "2026-03-03" },
-];
+type FailureRow = Tables<"failure_cases">;
 
 const severityStyles: Record<string, string> = { low: "text-muted-foreground bg-muted/50", medium: "text-warning bg-warning/10", high: "text-destructive bg-destructive/10", critical: "text-destructive bg-destructive/20 font-semibold" };
 const statusStyles: Record<string, { label: string; color: string; icon: typeof CheckCircle }> = {
@@ -45,14 +25,26 @@ const categoryLabels: Record<string, string> = {
 };
 
 export default function ValidationFailuresPage() {
-  const [failures, setFailures] = useState(INITIAL_FAILURES);
+  const { user } = useAuth();
+  const [failures, setFailures] = useState<FailureRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("all");
-  const [selectedId, setSelectedId] = useState<string | null>("fc-003");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("failure_cases").select("*").order("created_at", { ascending: false })
+      .then(({ data, error }) => {
+        if (error) { toast.error("Failed to load failure cases"); console.error(error); }
+        else { setFailures(data || []); if (data && data.length > 0) setSelectedId(data[0].id); }
+        setLoading(false);
+      });
+  }, [user]);
 
   const filtered = failures.filter(f => {
     if (filterStatus !== "all" && f.status !== filterStatus) return false;
-    if (search && !f.caseRef.toLowerCase().includes(search.toLowerCase()) && !categoryLabels[f.errorCategory]?.toLowerCase().includes(search.toLowerCase())) return false;
+    if (search && !f.case_ref.toLowerCase().includes(search.toLowerCase()) && !categoryLabels[f.error_category]?.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   });
 
@@ -60,22 +52,40 @@ export default function ValidationFailuresPage() {
   const openCount = failures.filter(f => f.status === "open").length;
   const criticalCount = failures.filter(f => f.severity === "critical" && f.status !== "resolved").length;
 
-  const handleMarkResolved = () => {
-    if (!selected) return;
-    setFailures(prev => prev.map(f => f.id === selected.id ? { ...f, status: "resolved" as const } : f));
-    toast.success(`${selected.caseRef} marked as resolved`);
+  const updateFailure = async (id: string, updates: Partial<FailureRow>) => {
+    const { error } = await supabase.from("failure_cases").update(updates as any).eq("id", id);
+    if (error) { toast.error("Failed to update"); console.error(error); return false; }
+    setFailures(prev => prev.map(f => f.id === id ? { ...f, ...updates } : f));
+    return true;
   };
 
-  const handleSendRetrain = () => {
+  const handleMarkResolved = async () => {
     if (!selected) return;
-    setFailures(prev => prev.map(f => f.id === selected.id ? { ...f, sendToRetrain: true } : f));
-    toast.success(`${selected.caseRef} sent to retrain queue`);
+    if (await updateFailure(selected.id, { status: "resolved", resolved_at: new Date().toISOString() }))
+      toast.success(`${selected.case_ref} marked as resolved`);
   };
 
-  const handleAssignReviewer = () => {
+  const handleSendRetrain = async () => {
     if (!selected) return;
-    setFailures(prev => prev.map(f => f.id === selected.id ? { ...f, status: "investigating" as const, reviewerNotes: f.reviewerNotes || "Assigned for review" } : f));
-    toast.success(`Reviewer assigned to ${selected.caseRef}`);
+    if (await updateFailure(selected.id, { send_to_retrain: true }))
+      toast.success(`${selected.case_ref} sent to retrain queue`);
+  };
+
+  const handleAssignReviewer = async () => {
+    if (!selected) return;
+    if (await updateFailure(selected.id, { status: "investigating", reviewer_notes: selected.reviewer_notes || "Assigned for review" }))
+      toast.success(`Reviewer assigned to ${selected.case_ref}`);
+  };
+
+  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+
+  const getExpected = (f: FailureRow) => {
+    if (!f.expected_output || typeof f.expected_output !== "object") return "N/A";
+    return (f.expected_output as any).summary || JSON.stringify(f.expected_output);
+  };
+  const getActual = (f: FailureRow) => {
+    if (!f.actual_output || typeof f.actual_output !== "object") return "N/A";
+    return (f.actual_output as any).summary || JSON.stringify(f.actual_output);
   };
 
   return (
@@ -112,17 +122,17 @@ export default function ValidationFailuresPage() {
           {filtered.length === 0 ? (
             <div className="stat-card text-center py-8"><p className="text-xs text-muted-foreground">No cases found.</p></div>
           ) : filtered.map(f => {
-            const st = statusStyles[f.status];
+            const st = statusStyles[f.status] || statusStyles.open;
             return (
               <button key={f.id} onClick={() => setSelectedId(f.id)}
                 className={cn("w-full text-left stat-card transition-all p-3", selectedId === f.id && "ring-2 ring-primary/30")}>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-mono font-semibold text-foreground">{f.caseRef}</span>
+                  <span className="text-xs font-mono font-semibold text-foreground">{f.case_ref}</span>
                   <span className={cn("rounded-full px-1.5 py-0.5 text-[8px] font-medium", severityStyles[f.severity])}>{f.severity}</span>
                 </div>
-                <p className="text-[10px] text-muted-foreground mb-1">{categoryLabels[f.errorCategory]}</p>
+                <p className="text-[10px] text-muted-foreground mb-1">{categoryLabels[f.error_category] || f.error_category}</p>
                 <div className="flex items-center justify-between">
-                  <span className="text-[9px] text-muted-foreground">{f.modelVersion}</span>
+                  <span className="text-[9px] text-muted-foreground">{new Date(f.created_at).toLocaleDateString()}</span>
                   <span className={cn("flex items-center gap-0.5 text-[9px]", st.color)}><st.icon className="h-2.5 w-2.5" /> {st.label}</span>
                 </div>
               </button>
@@ -136,22 +146,22 @@ export default function ValidationFailuresPage() {
               <div className="stat-card">
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground font-mono">{selected.caseRef}</h3>
-                    <p className="text-xs text-muted-foreground">{categoryLabels[selected.errorCategory]} • {selected.modelVersion}</p>
+                    <h3 className="text-sm font-semibold text-foreground font-mono">{selected.case_ref}</h3>
+                    <p className="text-xs text-muted-foreground">{categoryLabels[selected.error_category] || selected.error_category}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className={cn("rounded-full px-2 py-0.5 text-[9px] font-medium", severityStyles[selected.severity])}>{selected.severity.toUpperCase()}</span>
-                    {selected.sendToRetrain && (<span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-medium text-primary"><Send className="h-2.5 w-2.5" /> Retrain</span>)}
+                    {selected.send_to_retrain && (<span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-medium text-primary"><Send className="h-2.5 w-2.5" /> Retrain</span>)}
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3 mb-4">
-                  <div className="rounded-lg border border-success/20 bg-success/5 p-3"><p className="text-[10px] font-medium text-success mb-1">Expected (Gold Standard)</p><p className="text-xs text-foreground">{selected.expectedSummary}</p></div>
-                  <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-3"><p className="text-[10px] font-medium text-destructive mb-1">Actual (AI Output)</p><p className="text-xs text-foreground">{selected.actualSummary}</p></div>
+                  <div className="rounded-lg border border-success/20 bg-success/5 p-3"><p className="text-[10px] font-medium text-success mb-1">Expected (Gold Standard)</p><p className="text-xs text-foreground">{getExpected(selected)}</p></div>
+                  <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-3"><p className="text-[10px] font-medium text-destructive mb-1">Actual (AI Output)</p><p className="text-xs text-foreground">{getActual(selected)}</p></div>
                 </div>
                 <div className="space-y-3">
-                  {selected.rootCause && (<div><p className="text-[10px] font-semibold text-muted-foreground mb-0.5">Root Cause</p><p className="text-xs text-foreground">{selected.rootCause}</p></div>)}
-                  {selected.reviewerNotes && (<div><p className="text-[10px] font-semibold text-muted-foreground mb-0.5">Reviewer Notes</p><p className="text-xs text-foreground">{selected.reviewerNotes}</p></div>)}
-                  {selected.actionTaken && (<div><p className="text-[10px] font-semibold text-muted-foreground mb-0.5">Action Taken</p><p className="text-xs text-foreground">{selected.actionTaken}</p></div>)}
+                  {selected.root_cause && (<div><p className="text-[10px] font-semibold text-muted-foreground mb-0.5">Root Cause</p><p className="text-xs text-foreground">{selected.root_cause}</p></div>)}
+                  {selected.reviewer_notes && (<div><p className="text-[10px] font-semibold text-muted-foreground mb-0.5">Reviewer Notes</p><p className="text-xs text-foreground">{selected.reviewer_notes}</p></div>)}
+                  {selected.action_taken && (<div><p className="text-[10px] font-semibold text-muted-foreground mb-0.5">Action Taken</p><p className="text-xs text-foreground">{selected.action_taken}</p></div>)}
                 </div>
               </div>
               <div className="flex items-center gap-2">

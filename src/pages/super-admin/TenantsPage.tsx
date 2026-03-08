@@ -6,6 +6,13 @@ import {
   useCreateTenantInvite, useCancelTenantInvite,
   type Tenant,
 } from "@/hooks/use-tenants";
+import { UpgradeRequestsList } from "@/components/admin/UpgradeRequestsList";
+  useTenants, usePlans, useCreateTenant, useUpdateTenant,
+  useTenantMembers, useTenantInvites,
+  useAddTenantMember, useUpdateTenantMember, useRemoveTenantMember,
+  useCreateTenantInvite, useCancelTenantInvite,
+  type Tenant,
+} from "@/hooks/use-tenants";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Tables } from "@/integrations/supabase/types";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type DatasetRow = Tables<"validation_datasets">;
 type DatasetStatus = "draft" | "in_review" | "approved" | "archived";
@@ -28,6 +29,7 @@ const modalityOptions = Object.keys(modalityLabels);
 const annotationOptions = ["landmarks", "classification", "segmentation", "measurements"];
 
 export default function ValidationDatasetsPage() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [datasets, setDatasets] = useState<DatasetRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -130,11 +132,11 @@ export default function ValidationDatasetsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-foreground">Validation Datasets</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Manage clinical validation datasets, gold standards, and benchmark data</p>
+          <h1 className="text-xl font-bold text-foreground">{t("validation_datasets_title")}</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("validation_datasets_subtitle")}</p>
         </div>
         <button onClick={() => setShowNew(true)} className="flex items-center gap-2 rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity">
-          <Plus className="h-4 w-4" /> New Dataset
+          <Plus className="h-4 w-4" /> {t("new_dataset")}
         </button>
       </div>
 
@@ -153,7 +155,7 @@ export default function ValidationDatasetsPage() {
 
       <div className="relative flex-1 max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search datasets..." className="w-full rounded-lg border border-input bg-background pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-ring focus:outline-none" />
+        <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t("search_validation")} className="w-full rounded-lg border border-input bg-background ps-10 pe-4 py-2 text-sm focus:ring-2 focus:ring-ring focus:outline-none" />
       </div>
 
       <div className="space-y-3">

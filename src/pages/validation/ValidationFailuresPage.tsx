@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Tables } from "@/integrations/supabase/types";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type FailureRow = Tables<"failure_cases">;
 
@@ -25,6 +26,7 @@ const categoryLabels: Record<string, string> = {
 };
 
 export default function ValidationFailuresPage() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [failures, setFailures] = useState<FailureRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -92,19 +94,19 @@ export default function ValidationFailuresPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-foreground">Failure Case Review</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Triage AI failures, assign root causes, and route to retraining</p>
+          <h1 className="text-xl font-bold text-foreground">{t("failures_title")}</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("failures_subtitle")}</p>
         </div>
         <div className="flex items-center gap-3">
-          {criticalCount > 0 && (<span className="flex items-center gap-1 rounded-full bg-destructive/10 px-3 py-1 text-xs font-semibold text-destructive"><XCircle className="h-3.5 w-3.5" /> {criticalCount} Critical</span>)}
-          <span className="flex items-center gap-1 rounded-full bg-warning/10 px-3 py-1 text-xs font-medium text-warning">{openCount} Open</span>
+          {criticalCount > 0 && (<span className="flex items-center gap-1 rounded-full bg-destructive/10 px-3 py-1 text-xs font-semibold text-destructive"><XCircle className="h-3.5 w-3.5" /> {criticalCount} {t("critical")}</span>)}
+          <span className="flex items-center gap-1 rounded-full bg-warning/10 px-3 py-1 text-xs font-medium text-warning">{openCount} {t("open")}</span>
         </div>
       </div>
 
       <div className="flex items-center gap-3">
         <div className="relative flex-1 max-w-xs">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search cases..." className="w-full rounded-lg border border-input bg-background pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-ring focus:outline-none" />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t("search_cases")} className="w-full rounded-lg border border-input bg-background ps-10 pe-4 py-2 text-sm focus:ring-2 focus:ring-ring focus:outline-none" />
         </div>
         <div className="flex items-center gap-1 bg-secondary/50 rounded-lg p-0.5">
           {["all", "open", "investigating", "resolved"].map(s => (
@@ -165,9 +167,9 @@ export default function ValidationFailuresPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button onClick={handleAssignReviewer} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"><UserCheck className="h-3 w-3" /> Assign Reviewer</button>
-                <button onClick={handleMarkResolved} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"><CheckCircle className="h-3 w-3" /> Mark Resolved</button>
-                <button onClick={handleSendRetrain} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"><Send className="h-3 w-3" /> Send to Retrain</button>
+                <button onClick={handleAssignReviewer} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"><UserCheck className="h-3 w-3" /> {t("assign_reviewer")}</button>
+                <button onClick={handleMarkResolved} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"><CheckCircle className="h-3 w-3" /> {t("mark_resolved")}</button>
+                <button onClick={handleSendRetrain} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"><Send className="h-3 w-3" /> {t("send_to_retrain")}</button>
               </div>
             </div>
           ) : (

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Tables } from "@/integrations/supabase/types";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type EventRow = Tables<"post_market_events">;
 
@@ -28,6 +29,7 @@ const driftData = [
 ];
 
 export default function PostMarketPage() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [events, setEvents] = useState<EventRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -98,8 +100,8 @@ export default function PostMarketPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-foreground">Post-Market Monitoring</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Real-world performance tracking, complaint management, and drift detection</p>
+          <h1 className="text-xl font-bold text-foreground">{t("post_market_title")}</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("post_market_subtitle")}</p>
         </div>
         <div className="flex items-center gap-3">
           {openCount > 0 && (

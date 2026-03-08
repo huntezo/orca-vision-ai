@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Tables } from "@/integrations/supabase/types";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type RiskRow = Tables<"risk_items">;
 
@@ -29,6 +30,7 @@ const riskColor = (score: number) => {
 };
 
 export default function RegulatoryRiskPage() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [risks, setRisks] = useState<RiskRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,8 +88,8 @@ export default function RegulatoryRiskPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-foreground">Risk Management</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">ISO 14971-aligned hazard analysis, risk matrix, and mitigation tracking</p>
+          <h1 className="text-xl font-bold text-foreground">{t("risk_title")}</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("risk_subtitle")}</p>
         </div>
         <div className="flex items-center gap-3">
           {openCount > 0 && <span className="rounded-full bg-destructive/10 px-3 py-1 text-xs font-semibold text-destructive">{openCount} Open</span>}

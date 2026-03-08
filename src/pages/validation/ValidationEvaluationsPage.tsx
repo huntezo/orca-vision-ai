@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Tables, Json } from "@/integrations/supabase/types";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type EvalRow = Tables<"evaluation_runs">;
 
@@ -49,6 +50,7 @@ function getMetric(metrics: Json | null, key: string): number | undefined {
 }
 
 export default function ValidationEvaluationsPage() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [runs, setRuns] = useState<EvalRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -104,18 +106,18 @@ export default function ValidationEvaluationsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-foreground">AI Accuracy Evaluations</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Model performance benchmarks, comparisons, and metric analysis</p>
+          <h1 className="text-xl font-bold text-foreground">{t("evaluations_title")}</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("evaluations_subtitle")}</p>
         </div>
         <button onClick={() => setShowNew(true)} className="flex items-center gap-2 rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity">
-          <Play className="h-4 w-4" /> New Evaluation
+          <Play className="h-4 w-4" /> {t("new_evaluation")}
         </button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="space-y-2">
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">Evaluation Runs</h3>
-          {runs.length === 0 && <div className="stat-card text-center py-8"><p className="text-xs text-muted-foreground">No evaluations yet. Create one to get started.</p></div>}
+          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">{t("evaluation_runs")}</h3>
+          {runs.length === 0 && <div className="stat-card text-center py-8"><p className="text-xs text-muted-foreground">{t("no_evaluations")}</p></div>}
           {runs.map(run => {
             const st = statusStyles[run.status] || statusStyles.pending;
             return (

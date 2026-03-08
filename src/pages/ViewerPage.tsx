@@ -13,6 +13,7 @@ import { parseDicomFile, dicomToImageDataUrl, type DicomMetadata } from "@/lib/d
 import { WindowLevelControls } from "@/components/viewer/WindowLevelControls";
 import dicomParser from "dicom-parser";
 import { toast } from "sonner";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type Tool = "select" | "point" | "line" | "angle" | "text" | "pan" | "circle" | "rect" | "arrow" | "freehand" | "eraser" | "measure";
 
@@ -103,6 +104,7 @@ const measurementStatusStyles = {
 };
 
 export default function ViewerPage() {
+  const { t } = useLanguage();
   const [tool, setTool] = useState<Tool>("select");
   const [zoom, setZoom] = useState(100);
   const [rotation, setRotation] = useState(0);

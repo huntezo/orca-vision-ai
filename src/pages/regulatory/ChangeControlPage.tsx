@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Tables } from "@/integrations/supabase/types";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type ChangeRow = Tables<"change_control_records">;
 
@@ -19,6 +20,7 @@ const statusConfig: Record<string, { label: string; color: string; icon: typeof 
 };
 
 export default function ChangeControlPage() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [records, setRecords] = useState<ChangeRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -90,11 +92,11 @@ export default function ChangeControlPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-foreground">Change Control</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Regulated AI release governance — version tracking, approval workflow, and rollback</p>
+          <h1 className="text-xl font-bold text-foreground">{t("change_control_title")}</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("change_control_subtitle")}</p>
         </div>
         <button onClick={() => setShowNew(true)} className="flex items-center gap-2 rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity">
-          <Plus className="h-4 w-4" /> New Release Record
+          <Plus className="h-4 w-4" /> {t("new_release_record")}
         </button>
       </div>
 

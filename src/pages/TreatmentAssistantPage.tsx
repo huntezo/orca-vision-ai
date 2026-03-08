@@ -328,7 +328,8 @@ export default function TreatmentAssistantPage() {
   };
 
   const subRoute = location.pathname.split("/").pop();
-  const activeTab = subRoute === "compare" ? "compare" : subRoute === "scenarios" ? "scenarios" : subRoute === "report" ? "report" : "plans";
+  const initialTab = subRoute === "compare" ? "compare" : subRoute === "scenarios" ? "scenarios" : subRoute === "report" ? "report" : "plans";
+  const [activeTab, setActiveTab] = useState(initialTab);
 
   return (
     <div dir={isRTL ? "rtl" : "ltr"} className={cn("space-y-6", isRTL && "font-sans")}>

@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
 import {
   ArrowLeft, Save, Download, ChevronRight, Box, Layers, Settings2,
-  BarChart3, Clock, FileText, Sparkles, Stethoscope
+  BarChart3, Clock, FileText, Sparkles, Stethoscope, ClipboardList
 } from "lucide-react";
 import { SimulationViewer3D, type StructureConfig, type SimulationParams, type Landmark3D } from "@/components/simulation/SimulationViewer3D";
 import { LayerManager } from "@/components/simulation/LayerManager";

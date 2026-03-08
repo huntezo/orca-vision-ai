@@ -88,17 +88,17 @@ const App = () => (
 
             {/* Research — Protected */}
             <Route path="/research" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
-              <Route path="datasets" element={<DatasetsPage />} />
-              <Route path="training" element={<TrainingPage />} />
-              <Route path="models" element={<ModelsPage />} />
-              <Route path="experiments" element={<ExperimentsPage />} />
+              <Route path="datasets" element={<GatedRoute feature="research_validation"><DatasetsPage /></GatedRoute>} />
+              <Route path="training" element={<GatedRoute feature="research_validation"><TrainingPage /></GatedRoute>} />
+              <Route path="models" element={<GatedRoute feature="research_validation"><ModelsPage /></GatedRoute>} />
+              <Route path="experiments" element={<GatedRoute feature="research_validation"><ExperimentsPage /></GatedRoute>} />
             </Route>
 
             {/* Validation — Protected */}
             <Route path="/validation" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
-              <Route path="datasets" element={<ValidationDatasetsPage />} />
-              <Route path="evaluations" element={<ValidationEvaluationsPage />} />
-              <Route path="failures" element={<ValidationFailuresPage />} />
+              <Route path="datasets" element={<GatedRoute feature="research_validation"><ValidationDatasetsPage /></GatedRoute>} />
+              <Route path="evaluations" element={<GatedRoute feature="research_validation"><ValidationEvaluationsPage /></GatedRoute>} />
+              <Route path="failures" element={<GatedRoute feature="research_validation"><ValidationFailuresPage /></GatedRoute>} />
             </Route>
 
             {/* Regulatory — Protected */}

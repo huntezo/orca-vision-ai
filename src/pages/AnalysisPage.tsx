@@ -87,7 +87,7 @@ export default function AnalysisPage() {
 
   const runAnalysis = () => {
     if (!uploadedFile) {
-      toast.error("No image uploaded", { description: "Please upload an image first." });
+      toast.error(t("no_image_uploaded"), { description: t("upload_first") });
       return;
     }
     setStatus("uploading");

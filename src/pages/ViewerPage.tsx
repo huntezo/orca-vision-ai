@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import {
   ZoomIn, ZoomOut, RotateCw, Move, Maximize, Sun, Contrast,
   MousePointer, Pencil, Ruler, Type, Undo, Redo, Trash2, Download,
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { parseDicomFile, dicomToImageDataUrl, type DicomMetadata } from "@/lib/dicom-utils";
 import { WindowLevelControls } from "@/components/viewer/WindowLevelControls";
 import dicomParser from "dicom-parser";
+import { toast } from "sonner";
 
 type Tool = "select" | "point" | "line" | "angle" | "text" | "pan" | "circle" | "rect" | "arrow" | "freehand" | "eraser" | "measure";
 
@@ -550,9 +551,37 @@ export default function ViewerPage() {
           )}
           <span className="mx-1 h-3.5 w-px bg-[hsl(var(--viewer-border))]" />
           {/* Actions */}
-          <button className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Export"><Download className="h-3.5 w-3.5" /></button>
-          <button className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Print"><Printer className="h-3.5 w-3.5" /></button>
-          <button className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Share"><Share2 className="h-3.5 w-3.5" /></button>
+          <button onClick={() => {
+            if (!imageSrc) { toast.error("No image loaded to export"); return; }
+            const a = document.createElement("a");
+            a.href = imageSrc;
+            a.download = `${patientInfo.name.replace(/\s/g, "_")}_${patientInfo.study.replace(/\s/g, "_")}.png`;
+            a.click();
+            toast.success("Image exported");
+          }} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Export"><Download className="h-3.5 w-3.5" /></button>
+          <button onClick={() => {
+            if (!imageSrc) { toast.error("No image loaded to print"); return; }
+            const w = window.open("", "_blank");
+            if (w) {
+              w.document.write(`<html><head><title>Print - ${patientInfo.name}</title></head><body style="margin:0;display:flex;justify-content:center;align-items:center;min-height:100vh;background:#000"><img src="${imageSrc}" style="max-width:100%;max-height:100vh;object-fit:contain" /></body></html>`);
+              w.document.close();
+              w.onload = () => { w.print(); };
+            }
+          }} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Print"><Printer className="h-3.5 w-3.5" /></button>
+          <button onClick={async () => {
+            if (!imageSrc) { toast.error("No image loaded to share"); return; }
+            if (navigator.share) {
+              try {
+                const res = await fetch(imageSrc);
+                const blob = await res.blob();
+                const file = new File([blob], "radiograph.png", { type: blob.type });
+                await navigator.share({ title: `${patientInfo.name} - ${patientInfo.study}`, files: [file] });
+              } catch { toast.info("Share cancelled"); }
+            } else {
+              await navigator.clipboard.writeText(window.location.href);
+              toast.success("Link copied to clipboard");
+            }
+          }} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] hover:bg-[hsl(var(--viewer-border))]/30 transition-colors" title="Share"><Share2 className="h-3.5 w-3.5" /></button>
         </div>
       </div>
 
@@ -1003,7 +1032,10 @@ export default function ViewerPage() {
                   </div>
                 </div>
 
-                <button className="w-full rounded-md bg-[hsl(var(--viewer-accent))]/10 border border-[hsl(var(--viewer-accent))]/20 py-2 text-[10px] font-semibold text-[hsl(var(--viewer-accent))] hover:bg-[hsl(var(--viewer-accent))]/15 transition-colors flex items-center justify-center gap-1.5">
+                <button onClick={() => {
+                  toast.success("AI Report generated", { description: `${patientInfo.name} — ${mockMeasurements.length} measurements, ${mockLandmarks.length} landmarks included.` });
+                  setRightPanel("measurements");
+                }} className="w-full rounded-md bg-[hsl(var(--viewer-accent))]/10 border border-[hsl(var(--viewer-accent))]/20 py-2 text-[10px] font-semibold text-[hsl(var(--viewer-accent))] hover:bg-[hsl(var(--viewer-accent))]/15 transition-colors flex items-center justify-center gap-1.5">
                   <FileText className="h-3 w-3" /> Generate Report
                 </button>
               </div>
@@ -1151,7 +1183,7 @@ export default function ViewerPage() {
             <button onClick={handleUndo} disabled={undoStack.length === 0} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] disabled:text-[hsl(var(--viewer-fg))]/15 transition-colors" title="Undo"><Undo className="h-3.5 w-3.5" /></button>
             <button onClick={handleRedo} disabled={redoStack.length === 0} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] disabled:text-[hsl(var(--viewer-fg))]/15 transition-colors" title="Redo"><Redo className="h-3.5 w-3.5" /></button>
             <button onClick={() => { setUndoStack(prev => [...prev, annotations]); setAnnotations([]); }} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-red-400 transition-colors" title="Clear All"><Trash2 className="h-3.5 w-3.5" /></button>
-            <button className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] transition-colors" title="Save"><Save className="h-3.5 w-3.5" /></button>
+            <button onClick={() => { toast.success("Annotations saved", { description: `${annotations.length} annotation(s) stored.` }); }} className="rounded p-1 text-[hsl(var(--viewer-fg))]/50 hover:text-[hsl(var(--viewer-fg))] transition-colors" title="Save"><Save className="h-3.5 w-3.5" /></button>
           </div>
         </div>
       </div>

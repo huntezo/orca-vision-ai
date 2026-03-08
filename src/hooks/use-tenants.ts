@@ -266,10 +266,10 @@ export function useCreateTenant() {
       plan_id?: string;
       country?: string;
     }) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
       const { data, error } = await supabase
         .from("tenants")
-        .insert({ ...tenant, created_by: user?.id })
+        .insert({ ...tenant, created_by: session?.user?.id })
         .select()
         .single();
       if (error) throw error;

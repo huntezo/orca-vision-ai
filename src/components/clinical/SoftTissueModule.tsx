@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { Upload, Sun, Contrast, Save, RotateCcw, Download, Ruler, Crosshair, Brain, FileText, ChevronDown, ChevronUp, CheckCircle, AlertTriangle, XCircle, Edit2, Check, X } from "lucide-react";
 import { generateFacialPDF, type FacialReportData } from "@/lib/pdf-reports";
 import { useSaveFacialMeasurements, useSaveReport } from "@/hooks/use-case-persistence";
+import { FacialLandmarkViewer } from "./FacialLandmarkViewer";
 
 // ─── Types ───
 
@@ -178,6 +179,13 @@ export function SoftTissueModule() {
 
   const resetAll = () => { setMeasurements(initialMeasurements); };
 
+  const handleLandmarkMeasurementsUpdate = useCallback((updates: { id: string; value: number }[]) => {
+    setMeasurements(prev => prev.map(m => {
+      const upd = updates.find(u => u.id === m.id);
+      return upd ? { ...m, value: upd.value, edited: true } : m;
+    }));
+  }, []);
+
   const handleSave = async () => {
     await saveFacialMeasurements("CASE-1001", measurements.map(m => ({
       name: m.name, value: m.value, unit: m.unit, category: m.category, edited: m.edited,
@@ -222,64 +230,23 @@ export function SoftTissueModule() {
               </div>
             </div>
 
-            <div className="relative rounded-lg bg-secondary/30 border border-border overflow-hidden" style={{ height: 500 }}>
-              {!imageLoaded ? (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <label className="cursor-pointer flex flex-col items-center gap-3">
-                    <div className="w-20 h-20 rounded-2xl border-2 border-dashed border-border flex items-center justify-center hover:border-primary transition-colors">
-                      <Upload className="h-8 w-8 text-muted-foreground" />
-                    </div>
-                    <p className="text-sm font-medium text-muted-foreground">Upload lateral facial photo</p>
-                    <p className="text-xs text-muted-foreground">JPG, PNG • Max 20MB</p>
-                    <input type="file" className="hidden" accept="image/*" onChange={() => setImageLoaded(true)} />
-                  </label>
-                </div>
-              ) : (
-                <div className="absolute inset-0" style={{ filter: `brightness(${brightness}%) contrast(${contrast}%)` }}>
-                  {/* Profile silhouette */}
-                  <svg viewBox="0 0 300 500" className="h-full mx-auto opacity-20">
-                    <ellipse cx="150" cy="120" rx="60" ry="75" fill="none" stroke="hsl(var(--foreground))" strokeWidth="1" />
-                    <path d="M 160 190 Q 170 220 165 250 Q 155 270 150 280" fill="none" stroke="hsl(var(--foreground))" strokeWidth="1" />
-                    <path d="M 110 100 Q 100 140 105 180 Q 115 200 120 210" fill="none" stroke="hsl(var(--foreground))" strokeWidth="1" />
-                  </svg>
+            <FacialLandmarkViewer
+              showLandmarks={showLandmarks}
+              showMeasurementLines={showMeasurementLines}
+              brightness={brightness}
+              contrast={contrast}
+              imageLoaded={imageLoaded}
+              onMeasurementsUpdate={handleLandmarkMeasurementsUpdate}
+            />
 
-                  {showLandmarks && (
-                    <div className="absolute inset-0">
-                      {[
-                        { name: "Trichion", x: 48, y: 8 },
-                        { name: "Glabella", x: 50, y: 13 },
-                        { name: "Soft Nasion", x: 52, y: 19 },
-                        { name: "Pronasale", x: 58, y: 29 },
-                        { name: "Subnasale", x: 54, y: 32 },
-                        { name: "Labrale Sup.", x: 55, y: 35 },
-                        { name: "Stomion", x: 53, y: 38 },
-                        { name: "Labrale Inf.", x: 53, y: 40 },
-                        { name: "Mentolabial", x: 50, y: 43 },
-                        { name: "Pogonion'", x: 50, y: 47 },
-                        { name: "Menton'", x: 49, y: 51 },
-                      ].map(lm => (
-                        <div key={lm.name} className="absolute" style={{ left: `${lm.x}%`, top: `${lm.y}%` }}>
-                          <div className="h-2 w-2 rounded-full bg-primary ring-2 ring-primary/30" />
-                          <span className="absolute left-3 -top-0.5 text-[8px] font-medium text-primary whitespace-nowrap">{lm.name}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {showMeasurementLines && (
-                    <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-                      {/* E-plane */}
-                      <line x1="58" y1="29" x2="50" y2="47" stroke="hsl(var(--warning))" strokeWidth="0.3" strokeDasharray="1 0.5" opacity="0.5" />
-                      {/* Facial height thirds */}
-                      <line x1="35" y1="8" x2="42" y2="8" stroke="hsl(var(--muted-foreground))" strokeWidth="0.2" strokeDasharray="0.5 0.5" opacity="0.4" />
-                      <line x1="35" y1="19" x2="42" y2="19" stroke="hsl(var(--muted-foreground))" strokeWidth="0.2" strokeDasharray="0.5 0.5" opacity="0.4" />
-                      <line x1="35" y1="32" x2="42" y2="32" stroke="hsl(var(--muted-foreground))" strokeWidth="0.2" strokeDasharray="0.5 0.5" opacity="0.4" />
-                      <line x1="35" y1="51" x2="42" y2="51" stroke="hsl(var(--muted-foreground))" strokeWidth="0.2" strokeDasharray="0.5 0.5" opacity="0.4" />
-                    </svg>
-                  )}
-                </div>
-              )}
-            </div>
+            {!imageLoaded && (
+              <div className="flex justify-center mt-2">
+                <label className="cursor-pointer rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity">
+                  Upload Facial Photo
+                  <input type="file" className="hidden" accept="image/*" onChange={() => setImageLoaded(true)} />
+                </label>
+              </div>
+            )}
 
             <div className="flex items-center gap-2 mt-3">
               <button onClick={handleSave} className={cn("flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all", saved ? "bg-success text-success-foreground" : "medical-gradient text-primary-foreground hover:opacity-90")}>

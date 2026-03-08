@@ -3,12 +3,14 @@ import { AppSidebar } from "./AppSidebar";
 import { Topbar } from "./Topbar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSeedData } from "@/hooks/use-seed-data";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export function DashboardLayout() {
   const { user } = useAuth();
+  const { isRTL } = useLanguage();
   useSeedData(user?.id);
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background">
+    <div dir={isRTL ? "rtl" : "ltr"} className="flex h-screen w-full overflow-hidden bg-background">
       <AppSidebar />
       <div className="flex flex-1 flex-col overflow-hidden">
         <Topbar />

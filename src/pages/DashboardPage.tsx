@@ -1,6 +1,7 @@
 import { StatCard } from "@/components/dashboard/StatCard";
-import { Users, Brain, FileText, Calendar, Activity, Clock, TrendingUp, Image } from "lucide-react";
+import { Users, Brain, FileText, Calendar } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const analysisData = [
   { month: "Jan", analyses: 120 }, { month: "Feb", analyses: 145 },
@@ -30,25 +31,27 @@ const statusStyles: Record<string, string> = {
 };
 
 export default function DashboardPage() {
+  const { t } = useLanguage();
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
-        <p className="text-sm text-muted-foreground mt-1">Welcome back, Dr. Ahmad. Here's your clinical overview.</p>
+        <h1 className="text-2xl font-bold text-foreground">{t("nav_dashboard")}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{t("welcome_back")}</p>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Total Patients" value="1,284" change="+12% this month" changeType="positive" icon={Users} />
-        <StatCard title="AI Analyses" value="3,847" change="+23% this month" changeType="positive" icon={Brain} />
-        <StatCard title="Reports Generated" value="892" change="+8% this month" changeType="positive" icon={FileText} />
-        <StatCard title="Appointments Today" value="12" change="3 remaining" changeType="neutral" icon={Calendar} />
+        <StatCard title={t("total_patients")} value="1,284" change={`+12% ${t("this_month")}`} changeType="positive" icon={Users} />
+        <StatCard title={t("ai_analyses")} value="3,847" change={`+23% ${t("this_month")}`} changeType="positive" icon={Brain} />
+        <StatCard title={t("reports_generated")} value="892" change={`+8% ${t("this_month")}`} changeType="positive" icon={FileText} />
+        <StatCard title={t("appointments_today")} value="12" change={`3 ${t("remaining")}`} changeType="neutral" icon={Calendar} />
       </div>
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="stat-card">
-          <h3 className="text-sm font-semibold text-foreground mb-4">Monthly Analyses</h3>
+          <h3 className="text-sm font-semibold text-foreground mb-4">{t("monthly_analyses")}</h3>
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={analysisData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -60,7 +63,7 @@ export default function DashboardPage() {
           </ResponsiveContainer>
         </div>
         <div className="stat-card">
-          <h3 className="text-sm font-semibold text-foreground mb-4">AI Accuracy Trend</h3>
+          <h3 className="text-sm font-semibold text-foreground mb-4">{t("ai_accuracy_trend")}</h3>
           <ResponsiveContainer width="100%" height={240}>
             <LineChart data={accuracyData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -76,18 +79,18 @@ export default function DashboardPage() {
       {/* Recent Cases */}
       <div className="stat-card">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-foreground">Recent Cases</h3>
-          <button className="text-xs font-medium text-primary hover:underline">View all</button>
+          <h3 className="text-sm font-semibold text-foreground">{t("recent_cases")}</h3>
+          <button className="text-xs font-medium text-primary hover:underline">{t("view_all")}</button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                <th className="pb-3 text-left text-xs font-medium text-muted-foreground">Case ID</th>
-                <th className="pb-3 text-left text-xs font-medium text-muted-foreground">Patient</th>
-                <th className="pb-3 text-left text-xs font-medium text-muted-foreground">Type</th>
-                <th className="pb-3 text-left text-xs font-medium text-muted-foreground">Status</th>
-                <th className="pb-3 text-left text-xs font-medium text-muted-foreground">Time</th>
+                <th className="pb-3 text-start text-xs font-medium text-muted-foreground">{t("case_id")}</th>
+                <th className="pb-3 text-start text-xs font-medium text-muted-foreground">{t("patient")}</th>
+                <th className="pb-3 text-start text-xs font-medium text-muted-foreground">{t("type")}</th>
+                <th className="pb-3 text-start text-xs font-medium text-muted-foreground">{t("status")}</th>
+                <th className="pb-3 text-start text-xs font-medium text-muted-foreground">{t("time")}</th>
               </tr>
             </thead>
             <tbody>
@@ -98,7 +101,7 @@ export default function DashboardPage() {
                   <td className="py-3 text-sm text-muted-foreground">{c.type}</td>
                   <td className="py-3">
                     <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${statusStyles[c.status]}`}>
-                      {c.status}
+                      {t(c.status)}
                     </span>
                   </td>
                   <td className="py-3 text-xs text-muted-foreground">{c.time}</td>

@@ -274,7 +274,7 @@ export default function AnalysisPage() {
 
           {/* Status panel */}
           <div className="stat-card h-fit">
-            <h3 className="text-sm font-semibold text-foreground mb-4">Analysis Status</h3>
+            <h3 className="text-sm font-semibold text-foreground mb-4">{t("analysis_status")}</h3>
             <div className="flex items-center gap-3 rounded-xl border border-border p-4">
               <StatusIcon className={cn("h-5 w-5", statusConfig[status].color, status === "processing" && "animate-pulse")} />
               <div>

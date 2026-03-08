@@ -25,6 +25,7 @@ import AnalyticsPage from "./pages/admin/AnalyticsPage";
 import EdgeNodesPage from "./pages/admin/EdgeNodesPage";
 import SystemPage from "./pages/admin/SystemPage";
 import AIMappingPage from "./pages/admin/AIMappingPage";
+import ClinicSettingsPage from "./pages/admin/ClinicSettingsPage";
 import DatasetsPage from "./pages/research/DatasetsPage";
 import TrainingPage from "./pages/research/TrainingPage";
 import ModelsPage from "./pages/research/ModelsPage";
@@ -109,6 +110,7 @@ const App = () => (
               <Route path="edge-nodes" element={<EdgeNodesPage />} />
               <Route path="system" element={<SystemPage />} />
               <Route path="ai-mapping" element={<AIMappingPage />} />
+              <Route path="clinic" element={<ClinicSettingsPage />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

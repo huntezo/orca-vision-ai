@@ -38,6 +38,7 @@ const DEFAULT_PARAMS: SimulationParams = {
 export default function SimulationWorkspacePage() {
   const { id } = useParams<{ id: string }>();
   const [structures, setStructures] = useState<StructureConfig[]>(DEFAULT_STRUCTURES);
+  const [baseline, setBaseline] = useState<CephBaseline>({ ...DEFAULT_BASELINE });
   const [params, setParams] = useState<SimulationParams>(DEFAULT_PARAMS);
   const [compareMode, setCompareMode] = useState<"before" | "after" | "overlay" | "split">("after");
   const [showLandmarks, setShowLandmarks] = useState(true);
@@ -234,7 +235,10 @@ export default function SimulationWorkspacePage() {
         {/* Right Panel */}
         <div className="w-[340px] border-l border-border bg-card shrink-0 flex flex-col overflow-hidden">
           <Tabs value={rightTab} onValueChange={setRightTab} className="flex flex-col flex-1 overflow-hidden">
-            <TabsList className="w-full shrink-0 h-9 rounded-none border-b border-border grid grid-cols-5 bg-transparent">
+            <TabsList className="w-full shrink-0 h-9 rounded-none border-b border-border grid grid-cols-6 bg-transparent">
+              <TabsTrigger value="baseline" className="text-[10px] gap-1 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary">
+                <ClipboardList className="h-3 w-3" /> Ceph
+              </TabsTrigger>
               <TabsTrigger value="diagnosis" className="text-[10px] gap-1 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary">
                 <Stethoscope className="h-3 w-3" /> Dx
               </TabsTrigger>

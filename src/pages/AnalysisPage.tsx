@@ -218,7 +218,7 @@ export default function AnalysisPage() {
                     isDragging ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
                   )}>
                     <Upload className="h-10 w-10 mx-auto text-muted-foreground" />
-                    <p className="mt-3 text-sm font-medium text-foreground">Drop image here or click to upload</p>
+                    <p className="mt-3 text-sm font-medium text-foreground">{t("drop_image_here")}</p>
                     <p className="text-xs text-muted-foreground mt-1">DICOM, PNG, JPG, WebP • Max 50MB</p>
                   </div>
                   <input ref={fileInputRef} type="file" className="hidden" accept="image/*,.dcm" onChange={handleFileInput} />

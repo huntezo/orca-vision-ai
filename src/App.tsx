@@ -122,6 +122,13 @@ const App = () => (
               <Route path="simulation-settings" element={<SimulationSettingsPage />} />
             </Route>
 
+            {/* Super Admin — Protected */}
+            <Route path="/super-admin" element={<ProtectedRoute><Suspense fallback={<div className="p-6">Loading...</div>}><SuperAdminLayout /></Suspense></ProtectedRoute>}>
+              <Route index element={<Suspense fallback={<div className="p-6">Loading...</div>}><SuperAdminDashboard /></Suspense>} />
+              <Route path="tenants" element={<Suspense fallback={<div className="p-6">Loading...</div>}><TenantsPage /></Suspense>} />
+              <Route path="plans" element={<Suspense fallback={<div className="p-6">Loading...</div>}><PlansPage /></Suspense>} />
+            </Route>
+
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

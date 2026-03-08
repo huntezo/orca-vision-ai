@@ -258,9 +258,19 @@ export default function SimulationWorkspacePage() {
 
             <ScrollArea className="flex-1">
               <div className="p-3">
+                <TabsContent value="baseline" className="mt-0">
+                  <BaselineEditor
+                    baseline={baseline}
+                    onChange={(b) => {
+                      setBaseline(b);
+                      setParams(DEFAULT_PARAMS);
+                    }}
+                  />
+                </TabsContent>
+
                 <TabsContent value="diagnosis" className="mt-0">
                   <DiagnosisSummaryPanel
-                    baseline={DEFAULT_BASELINE}
+                    baseline={baseline}
                     onApplySuggestions={(suggested) => {
                       setParams(suggested);
                       setRightTab("controls");

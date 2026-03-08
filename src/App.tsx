@@ -128,6 +128,9 @@ const App = () => (
               <Route path="ai-mapping" element={<AIMappingPage />} />
               <Route path="clinic" element={<ClinicSettingsPage />} />
               <Route path="simulation-settings" element={<SimulationSettingsPage />} />
+              <Route path="treatment-assistant" element={<Suspense fallback={<div className="p-6">Loading…</div>}><TreatmentAssistantAdminPage /></Suspense>} />
+              <Route path="treatment-rules" element={<Suspense fallback={<div className="p-6">Loading…</div>}><TreatmentAssistantAdminPage /></Suspense>} />
+              <Route path="treatment-templates" element={<Suspense fallback={<div className="p-6">Loading…</div>}><TreatmentAssistantAdminPage /></Suspense>} />
             </Route>
 
             {/* Super Admin — Protected */}

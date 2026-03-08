@@ -274,12 +274,12 @@ export function FacialLandmarkViewer({
 
   const handlePointerUp = useCallback(() => {
     if (dragging && dragPos) {
-      // Commit drag to history
       const newLandmarks = landmarks.map(lm => lm.id === dragPos.id ? { ...lm, x: dragPos.x, y: dragPos.y } : lm);
       pushState(newLandmarks, dragging);
     }
     setDragging(null);
     setDragPos(null);
+    setSnapGuides([]);
   }, [dragging, dragPos, landmarks, pushState]);
 
   const resetLandmarks = useCallback(() => {

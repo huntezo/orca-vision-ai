@@ -185,7 +185,7 @@ export default function AnalysisPage() {
           <div className="lg:col-span-2 space-y-6">
             {/* Upload zone */}
             <div className="stat-card">
-              <h3 className="text-sm font-semibold text-foreground mb-4">Upload Image</h3>
+              <h3 className="text-sm font-semibold text-foreground mb-4">{t("upload_image")}</h3>
               {uploadedFile ? (
                 <div className="rounded-xl border border-border p-4">
                   <div className="flex items-start gap-4">

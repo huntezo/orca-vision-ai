@@ -13,6 +13,13 @@ import { SoftTissueModule } from "@/components/clinical/SoftTissueModule";
 import { SuperimpositionModule } from "@/components/clinical/SuperimpositionModule";
 import { TimelapseModule } from "@/components/clinical/TimelapseModule";
 import { TracingOverlayControls } from "@/components/clinical/TracingOverlayControls";
+import { LandmarkTablePanel } from "@/components/clinical/LandmarkTablePanel";
+import { AdvancedSuperimpositionModule } from "@/components/clinical/AdvancedSuperimpositionModule";
+import { MovementTableModule } from "@/components/clinical/MovementTableModule";
+import { ProfileComparisonModule } from "@/components/clinical/ProfileComparisonModule";
+import { CaseGalleryModule } from "@/components/clinical/CaseGalleryModule";
+import { AnalysisComparisonModule } from "@/components/clinical/AnalysisComparisonModule";
+import { ImageCropTool } from "@/components/clinical/ImageCropTool";
 import { getCaseById, SAMPLE_CASES } from "@/lib/case-data";
 import { generateDiagnosis, generateTreatmentSuggestions } from "@/lib/ceph-engine";
 import { computeAllMeasurements, generateSampleLandmarks, type LandmarkSet, type LandmarkId, type Point2D, MEASUREMENT_RULES } from "@/lib/ceph-math";
@@ -388,8 +395,29 @@ export default function CaseWorkspacePage() {
         {/* TREATMENT */}
         {activeTab === "treatment" && <TreatmentPlanEditor suggestions={suggestions} findings={findings} />}
 
-        {/* SUPERIMPOSITION */}
-        {activeTab === "superimposition" && <SuperimpositionModule />}
+        {/* SUPERIMPOSITION — Advanced multi-layer */}
+        {activeTab === "superimposition" && <AdvancedSuperimpositionModule />}
+
+        {/* LANDMARK TABLE */}
+        {activeTab === "landmarks" && (
+          <LandmarkTablePanel landmarks={landmarks} editedLandmarks={editedLandmarks}
+            onLandmarkEdit={handleLandmarkEdit} onLandmarkReset={handleLandmarkReset} />
+        )}
+
+        {/* ANALYSIS COMPARISON */}
+        {activeTab === "comparison" && <AnalysisComparisonModule />}
+
+        {/* MOVEMENT TABLE (STO/VTO) */}
+        {activeTab === "movement" && <MovementTableModule landmarks={landmarks} editedLandmarks={editedLandmarks} />}
+
+        {/* PROFILE COMPARISON */}
+        {activeTab === "profile-comparison" && <ProfileComparisonModule />}
+
+        {/* CASE GALLERY */}
+        {activeTab === "gallery" && <CaseGalleryModule />}
+
+        {/* IMAGE CROP TOOL */}
+        {activeTab === "crop" && <ImageCropTool />}
 
         {/* VIEWER */}
         {activeTab === "viewer" && (

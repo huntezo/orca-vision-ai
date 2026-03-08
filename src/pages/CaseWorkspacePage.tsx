@@ -16,9 +16,10 @@ import { TracingOverlayControls } from "@/components/clinical/TracingOverlayCont
 import { getCaseById, SAMPLE_CASES } from "@/lib/case-data";
 import { generateDiagnosis, generateTreatmentSuggestions } from "@/lib/ceph-engine";
 import { computeAllMeasurements, generateSampleLandmarks, type LandmarkSet, type LandmarkId, type Point2D, MEASUREMENT_RULES } from "@/lib/ceph-math";
-import { ArrowLeft, Crosshair, Upload, Brain, Eye, EyeOff, Ruler, RefreshCw, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Crosshair, Upload, Brain, Eye, EyeOff, Ruler, RefreshCw, AlertTriangle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 
 export default function CaseWorkspacePage() {
   const { id } = useParams<{ id: string }>();
@@ -59,6 +60,23 @@ export default function CaseWorkspacePage() {
 
   // Analysis mode switching
   const [analysisMode, setAnalysisMode] = useState<"table" | "chart" | "profilogram" | "landmarks">("table");
+
+  // Digitization & PA image state
+  const [digitizationImg, setDigitizationImg] = useState<string | null>(null);
+  const [paImg, setPaImg] = useState<string | null>(null);
+  const [showLandmarksOverlay, setShowLandmarksOverlay] = useState(true);
+  const [showRulerOverlay, setShowRulerOverlay] = useState(false);
+
+  const handleImageUpload = useCallback((setter: (v: string | null) => void, label: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/") && !file.name.toLowerCase().endsWith(".dcm")) {
+      toast.error("Unsupported file type"); return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => { setter(ev.target?.result as string); toast.success(`${label} loaded`, { description: file.name }); };
+    reader.readAsDataURL(file);
+  }, []);
 
   return (
     <div className="flex flex-col h-full -m-6">
@@ -107,21 +125,30 @@ export default function CaseWorkspacePage() {
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-sm font-semibold text-foreground">Landmark Digitization</h3>
                   <div className="flex items-center gap-1">
-                    <button className="rounded p-1.5 bg-primary/10 text-primary"><Crosshair className="h-3.5 w-3.5" /></button>
-                    <button className="rounded p-1.5 text-muted-foreground hover:bg-secondary"><Ruler className="h-3.5 w-3.5" /></button>
-                    <button className="rounded p-1.5 text-muted-foreground hover:bg-secondary"><Eye className="h-3.5 w-3.5" /></button>
+                    <button onClick={() => setShowLandmarksOverlay(!showLandmarksOverlay)} className={cn("rounded p-1.5 transition-colors", showLandmarksOverlay ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary")}><Crosshair className="h-3.5 w-3.5" /></button>
+                    <button onClick={() => setShowRulerOverlay(!showRulerOverlay)} className={cn("rounded p-1.5 transition-colors", showRulerOverlay ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary")}><Ruler className="h-3.5 w-3.5" /></button>
+                    <button onClick={() => { if (digitizationImg) toast.info("Landmark preview mode"); }} className="rounded p-1.5 text-muted-foreground hover:bg-secondary"><Eye className="h-3.5 w-3.5" /></button>
                   </div>
                 </div>
                 <div className="relative rounded-lg bg-secondary/30 border border-border overflow-hidden flex items-center justify-center" style={{ height: 500 }}>
-                  <div className="text-center p-8">
-                    <Upload className="h-10 w-10 mx-auto text-muted-foreground/30 mb-3" />
-                    <p className="text-sm font-medium text-muted-foreground mb-1">Load cephalometric image</p>
-                    <p className="text-xs text-muted-foreground mb-4">Upload a lateral cephalogram to begin landmark digitization</p>
-                    <label className="cursor-pointer rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground">
-                      Upload Image
-                      <input type="file" className="hidden" accept="image/*,.dcm" />
-                    </label>
-                  </div>
+                  {digitizationImg ? (
+                    <div className="relative w-full h-full">
+                      <img src={digitizationImg} alt="Cephalometric" className="w-full h-full object-contain" />
+                      <button onClick={() => setDigitizationImg(null)} className="absolute top-2 right-2 rounded-full bg-card/80 backdrop-blur p-1.5 text-muted-foreground hover:text-destructive transition-colors">
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="text-center p-8">
+                      <Upload className="h-10 w-10 mx-auto text-muted-foreground/30 mb-3" />
+                      <p className="text-sm font-medium text-muted-foreground mb-1">Load cephalometric image</p>
+                      <p className="text-xs text-muted-foreground mb-4">Upload a lateral cephalogram to begin landmark digitization</p>
+                      <label className="cursor-pointer rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground">
+                        Upload Image
+                        <input type="file" className="hidden" accept="image/*,.dcm" onChange={handleImageUpload(setDigitizationImg, "Cephalometric image")} />
+                      </label>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -311,15 +338,24 @@ export default function CaseWorkspacePage() {
               <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">Frontal</span>
             </div>
             <div className="relative rounded-lg bg-secondary/30 border border-border overflow-hidden flex items-center justify-center" style={{ height: 500 }}>
-              <div className="text-center p-8">
-                <Upload className="h-10 w-10 mx-auto text-muted-foreground/30 mb-3" />
-                <p className="text-sm font-medium text-muted-foreground mb-1">Upload frontal cephalogram</p>
-                <p className="text-xs text-muted-foreground mb-4">PA analysis requires a frontal (posteroanterior) cephalometric radiograph</p>
-                <label className="cursor-pointer rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground">
-                  Upload PA Image
-                  <input type="file" className="hidden" accept="image/*,.dcm" />
-                </label>
-              </div>
+              {paImg ? (
+                <div className="relative w-full h-full">
+                  <img src={paImg} alt="PA Cephalogram" className="w-full h-full object-contain" />
+                  <button onClick={() => setPaImg(null)} className="absolute top-2 right-2 rounded-full bg-card/80 backdrop-blur p-1.5 text-muted-foreground hover:text-destructive transition-colors">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ) : (
+                <div className="text-center p-8">
+                  <Upload className="h-10 w-10 mx-auto text-muted-foreground/30 mb-3" />
+                  <p className="text-sm font-medium text-muted-foreground mb-1">Upload frontal cephalogram</p>
+                  <p className="text-xs text-muted-foreground mb-4">PA analysis requires a frontal (posteroanterior) cephalometric radiograph</p>
+                  <label className="cursor-pointer rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground">
+                    Upload PA Image
+                    <input type="file" className="hidden" accept="image/*,.dcm" onChange={handleImageUpload(setPaImg, "PA image")} />
+                  </label>
+                </div>
+              )}
             </div>
           </div>
         )}

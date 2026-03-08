@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { Filter, Eye, Brain, FileText, Image, Plus, Search } from "lucide-react";
+import { Eye, Brain, FileText, Image, Search, X } from "lucide-react";
 import type { CaseRecord, RecordType } from "@/lib/ceph-engine";
 import { RECORD_TYPE_LABELS } from "@/lib/ceph-engine";
 
@@ -32,6 +32,7 @@ const statusColors: Record<string, string> = {
 export function CaseTimeline({ records }: CaseTimelineProps) {
   const [filter, setFilter] = useState<RecordType | "all">("all");
   const [search, setSearch] = useState("");
+  const [viewingRecord, setViewingRecord] = useState<CaseRecord | null>(null);
 
   const filtered = records
     .filter(r => filter === "all" || r.type === filter)
@@ -68,7 +69,7 @@ export function CaseTimeline({ records }: CaseTimelineProps) {
                 <div className="absolute left-4 top-3 h-4 w-4 rounded-full bg-card border-2 border-primary flex items-center justify-center z-10">
                   <div className="h-1.5 w-1.5 rounded-full bg-primary" />
                 </div>
-                <div className="stat-card flex-1 p-4 hover:shadow-elevated transition-shadow cursor-pointer">
+                <div className="stat-card flex-1 p-4 hover:shadow-elevated transition-shadow cursor-pointer" onClick={() => setViewingRecord(record)}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
                       <div className="rounded-lg bg-secondary p-2 shrink-0">
@@ -89,7 +90,7 @@ export function CaseTimeline({ records }: CaseTimelineProps) {
                         </div>
                       </div>
                     </div>
-                    <button className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors shrink-0">
+                    <button onClick={(e) => { e.stopPropagation(); setViewingRecord(record); }} className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors shrink-0">
                       <Eye className="h-4 w-4" />
                     </button>
                   </div>
@@ -99,6 +100,32 @@ export function CaseTimeline({ records }: CaseTimelineProps) {
           })}
         </div>
       </div>
+
+      {/* View Record Modal */}
+      {viewingRecord && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in" onClick={() => setViewingRecord(null)}>
+          <div className="w-full max-w-lg rounded-xl border border-border bg-card shadow-xl animate-scale-in" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-border px-6 py-4">
+              <h2 className="text-lg font-semibold text-foreground">{viewingRecord.title}</h2>
+              <button onClick={() => setViewingRecord(null)} className="rounded-full p-1 hover:bg-secondary transition-colors"><X className="h-5 w-5 text-muted-foreground" /></button>
+            </div>
+            <div className="px-6 py-5 space-y-3">
+              <div className="flex justify-between"><span className="text-xs text-muted-foreground">Type</span><span className="text-sm text-foreground">{RECORD_TYPE_LABELS[viewingRecord.type]}</span></div>
+              <div className="flex justify-between"><span className="text-xs text-muted-foreground">Date</span><span className="text-sm text-foreground">{viewingRecord.date}</span></div>
+              <div className="flex justify-between"><span className="text-xs text-muted-foreground">Created By</span><span className="text-sm text-foreground">{viewingRecord.createdBy}</span></div>
+              <div className="flex justify-between"><span className="text-xs text-muted-foreground">Status</span><span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium capitalize", statusColors[viewingRecord.status])}>{viewingRecord.status}</span></div>
+              <div className="flex justify-between"><span className="text-xs text-muted-foreground">AI Processed</span><span className="text-sm text-foreground">{viewingRecord.aiProcessed ? "Yes" : "No"}</span></div>
+              <div className="border-t border-border pt-3">
+                <p className="text-xs text-muted-foreground mb-1">Description</p>
+                <p className="text-sm text-foreground leading-relaxed">{viewingRecord.description}</p>
+              </div>
+            </div>
+            <div className="flex justify-end border-t border-border px-6 py-4">
+              <button onClick={() => setViewingRecord(null)} className="rounded-lg border border-input px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary transition-colors">Close</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

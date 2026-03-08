@@ -1,12 +1,12 @@
 import { cn } from "@/lib/utils";
 import {
   Crosshair, BarChart3, Users, Smile, Circle, Stethoscope,
-  ClipboardList, Layers, Eye, FolderOpen, Clock
+  ClipboardList, Layers, Eye, FolderOpen, Clock, Calculator
 } from "lucide-react";
 
 export type ClinicalTab =
   | "case" | "digitization" | "analysis" | "pa" | "soft-tissue"
-  | "occlusogram" | "assessment" | "treatment" | "superimposition"
+  | "occlusogram" | "moyers" | "assessment" | "treatment" | "superimposition"
   | "viewer" | "timelapse";
 
 interface CaseWorkspaceTabsProps {
@@ -21,6 +21,7 @@ const tabs: { id: ClinicalTab; label: string; icon: typeof Crosshair }[] = [
   { id: "pa", label: "PA", icon: Users },
   { id: "soft-tissue", label: "Soft-Tissue", icon: Smile },
   { id: "occlusogram", label: "Occlusogram", icon: Circle },
+  { id: "moyers", label: "Moyers", icon: Calculator },
   { id: "assessment", label: "Assessment", icon: Stethoscope },
   { id: "treatment", label: "Treatment", icon: ClipboardList },
   { id: "superimposition", label: "Superimposition", icon: Layers },

@@ -50,6 +50,7 @@ function getMetric(metrics: Json | null, key: string): number | undefined {
 }
 
 export default function ValidationEvaluationsPage() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [runs, setRuns] = useState<EvalRow[]>([]);
   const [loading, setLoading] = useState(true);

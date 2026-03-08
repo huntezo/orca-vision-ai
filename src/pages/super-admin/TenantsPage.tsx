@@ -482,6 +482,11 @@ export default function TenantsPage() {
                       </div>
                     )}
                   </TabsContent>
+
+                  {/* Requests Tab */}
+                  <TabsContent value="requests">
+                    <UpgradeRequestsList tenantId={selectedTenant.id} />
+                  </TabsContent>
                 </Tabs>
               </CardContent>
             </Card>

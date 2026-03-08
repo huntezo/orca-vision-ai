@@ -146,7 +146,15 @@ export function PrePostComparison({ className, patientName = "Patient", patientI
           <h3 className="text-sm font-semibold text-foreground">Pre / Post Treatment Comparison</h3>
         </div>
         <div className="flex items-center gap-3">
-          {/* Overlay toggle */}
+          {/* PDF Export */}
+          <button
+            onClick={handleExportPDF}
+            disabled={!hasData}
+            className="flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-medium border bg-muted border-border text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            <FileDown className="h-3 w-3" />
+            Export PDF
+          </button>
           <button
             onClick={() => setOverlayMode(!overlayMode)}
             className={cn(

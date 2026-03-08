@@ -1,8 +1,12 @@
 import { Outlet } from "react-router-dom";
 import { AppSidebar } from "./AppSidebar";
 import { Topbar } from "./Topbar";
+import { useAuth } from "@/contexts/AuthContext";
+import { useSeedData } from "@/hooks/use-seed-data";
 
 export function DashboardLayout() {
+  const { user } = useAuth();
+  useSeedData(user?.id);
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
       <AppSidebar />

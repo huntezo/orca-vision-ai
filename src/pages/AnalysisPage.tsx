@@ -412,10 +412,10 @@ export default function AnalysisPage() {
               onChange={(e) => setDoctorNotes(e.target.value)}
               className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
               rows={4}
-              placeholder="Add your clinical interpretation and notes..."
+              placeholder={t("add_interpretation")}
             />
             <button onClick={handleSaveNotes} className="mt-3 rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity">
-              Save Notes
+              {t("save_notes")}
             </button>
           </div>
         </div>

@@ -15,6 +15,7 @@ interface TenantFeatures {
   features: Record<FeatureKey, boolean>;
   tenantName: string | null;
   planName: string | null;
+  tenantId: string | null;
   loading: boolean;
 }
 

@@ -55,6 +55,18 @@ export interface TenantMember {
   role: string;
   is_owner: boolean;
   created_at: string;
+  profile?: { full_name: string | null; avatar_url: string | null } | null;
+  email?: string;
+}
+
+export interface TenantInvite {
+  id: string;
+  tenant_id: string;
+  email: string;
+  role: string;
+  status: string;
+  created_at: string;
+  expires_at: string;
 }
 
 export function usePlans() {
@@ -114,11 +126,133 @@ export function useTenantMembers(tenantId: string | null) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("tenant_members")
-        .select("*")
+        .select("*, profiles!tenant_members_user_id_fkey(full_name, avatar_url)")
         .eq("tenant_id", tenantId!);
-      if (error) throw error;
-      return data as TenantMember[];
+      if (error) {
+        // Fallback without join if FK doesn't exist
+        const { data: fallback, error: err2 } = await supabase
+          .from("tenant_members")
+          .select("*")
+          .eq("tenant_id", tenantId!);
+        if (err2) throw err2;
+        return (fallback || []) as TenantMember[];
+      }
+      return (data || []).map((m: any) => ({
+        ...m,
+        profile: m.profiles || null,
+      })) as TenantMember[];
     },
+  });
+}
+
+export function useTenantInvites(tenantId: string | null) {
+  return useQuery({
+    queryKey: ["tenant_invites", tenantId],
+    enabled: !!tenantId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("tenant_invites")
+        .select("*")
+        .eq("tenant_id", tenantId!)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as TenantInvite[];
+    },
+  });
+}
+
+export function useAddTenantMember() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (member: { tenant_id: string; user_id: string; role: string; is_owner?: boolean }) => {
+      const { data, error } = await supabase
+        .from("tenant_members")
+        .insert(member)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["tenant_members", vars.tenant_id] });
+      toast({ title: "Member added" });
+    },
+    onError: (e: Error) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+}
+
+export function useUpdateTenantMember() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, tenant_id, ...updates }: { id: string; tenant_id: string; role?: string; is_owner?: boolean }) => {
+      const { error } = await supabase
+        .from("tenant_members")
+        .update(updates)
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["tenant_members", vars.tenant_id] });
+      toast({ title: "Member updated" });
+    },
+    onError: (e: Error) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+}
+
+export function useRemoveTenantMember() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, tenant_id }: { id: string; tenant_id: string }) => {
+      const { error } = await supabase
+        .from("tenant_members")
+        .delete()
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["tenant_members", vars.tenant_id] });
+      toast({ title: "Member removed" });
+    },
+    onError: (e: Error) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+}
+
+export function useCreateTenantInvite() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (invite: { tenant_id: string; email: string; role: string }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      const { data, error } = await supabase
+        .from("tenant_invites")
+        .insert({ ...invite, invited_by: user?.id })
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["tenant_invites", vars.tenant_id] });
+      toast({ title: "Invitation sent", description: `Invited ${vars.email} as ${vars.role}` });
+    },
+    onError: (e: Error) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+}
+
+export function useCancelTenantInvite() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, tenant_id }: { id: string; tenant_id: string }) => {
+      const { error } = await supabase
+        .from("tenant_invites")
+        .delete()
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["tenant_invites", vars.tenant_id] });
+      toast({ title: "Invitation cancelled" });
+    },
+    onError: (e: Error) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 }
 

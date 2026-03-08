@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { useTenants, usePlans, useCreateTenant, useUpdateTenant, type Tenant } from "@/hooks/use-tenants";
+import {
+  useTenants, usePlans, useCreateTenant, useUpdateTenant,
+  useTenantMembers, useTenantInvites,
+  useAddTenantMember, useUpdateTenantMember, useRemoveTenantMember,
+  useCreateTenantInvite, useCancelTenantInvite,
+  type Tenant,
+} from "@/hooks/use-tenants";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +17,8 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { Building2, Plus, Search, Settings2, CreditCard, Shield, BarChart3, Pencil } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Building2, Plus, Search, CreditCard, Shield, BarChart3, Users, UserPlus, Mail, Trash2, Crown, X } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
 const FEATURE_KEYS = [
@@ -20,6 +27,8 @@ const FEATURE_KEYS = [
   { key: "ai_features", label: "AI Features", desc: "AI-powered landmark detection & analysis" },
   { key: "research_validation", label: "Research & Validation", desc: "Datasets, training, model validation" },
 ];
+
+const MEMBER_ROLES = ["owner", "admin", "member"];
 
 export default function TenantsPage() {
   const { data: tenants = [], isLoading } = useTenants();
@@ -30,6 +39,18 @@ export default function TenantsPage() {
   const [selectedTenant, setSelectedTenant] = useState<Tenant | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [newTenant, setNewTenant] = useState({ name: "", slug: "", contact_email: "", plan_id: "", country: "" });
+
+  // Member management
+  const { data: members = [] } = useTenantMembers(selectedTenant?.id || null);
+  const { data: invites = [] } = useTenantInvites(selectedTenant?.id || null);
+  const addMember = useAddTenantMember();
+  const updateMember = useUpdateTenantMember();
+  const removeMember = useRemoveTenantMember();
+  const createInvite = useCreateTenantInvite();
+  const cancelInvite = useCancelTenantInvite();
+
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState("member");
 
   const filtered = tenants.filter(
     (t) => t.name.toLowerCase().includes(search.toLowerCase()) || t.slug.toLowerCase().includes(search.toLowerCase())
@@ -77,6 +98,25 @@ export default function TenantsPage() {
     if (tenant.custom_limits[key] !== undefined) return tenant.custom_limits[key];
     return planDefault;
   };
+
+  const handleInvite = () => {
+    if (!inviteEmail || !selectedTenant) return;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(inviteEmail)) {
+      toast({ title: "Invalid email address", variant: "destructive" });
+      return;
+    }
+    createInvite.mutate(
+      { tenant_id: selectedTenant.id, email: inviteEmail, role: inviteRole },
+      { onSuccess: () => { setInviteEmail(""); setInviteRole("member"); } }
+    );
+  };
+
+  const maxUsers = selectedTenant
+    ? getEffectiveLimit(selectedTenant, "max_users", selectedTenant.plan?.max_users ?? 999)
+    : 999;
+  const currentSeats = members.length;
+  const seatsRemaining = maxUsers - currentSeats;
 
   return (
     <div className="space-y-6">
@@ -186,12 +226,14 @@ export default function TenantsPage() {
               </CardHeader>
               <CardContent>
                 <Tabs defaultValue="plan" className="space-y-4">
-                  <TabsList className="grid grid-cols-3 h-8">
-                    <TabsTrigger value="plan" className="text-xs gap-1"><CreditCard className="h-3 w-3" /> Plan & Billing</TabsTrigger>
+                  <TabsList className="grid grid-cols-4 h-8">
+                    <TabsTrigger value="plan" className="text-xs gap-1"><CreditCard className="h-3 w-3" /> Plan</TabsTrigger>
                     <TabsTrigger value="features" className="text-xs gap-1"><Shield className="h-3 w-3" /> Features</TabsTrigger>
-                    <TabsTrigger value="limits" className="text-xs gap-1"><BarChart3 className="h-3 w-3" /> Limits & Usage</TabsTrigger>
+                    <TabsTrigger value="limits" className="text-xs gap-1"><BarChart3 className="h-3 w-3" /> Limits</TabsTrigger>
+                    <TabsTrigger value="members" className="text-xs gap-1"><Users className="h-3 w-3" /> Members</TabsTrigger>
                   </TabsList>
 
+                  {/* Plan Tab */}
                   <TabsContent value="plan" className="space-y-4">
                     <div>
                       <Label className="text-xs font-semibold">Subscription Plan</Label>
@@ -233,6 +275,7 @@ export default function TenantsPage() {
                     </div>
                   </TabsContent>
 
+                  {/* Features Tab */}
                   <TabsContent value="features" className="space-y-3">
                     <p className="text-xs text-muted-foreground">Toggle features on/off for this company. Overrides are shown with a custom badge.</p>
                     {FEATURE_KEYS.map((f) => {
@@ -255,6 +298,7 @@ export default function TenantsPage() {
                     })}
                   </TabsContent>
 
+                  {/* Limits Tab */}
                   <TabsContent value="limits" className="space-y-4">
                     <p className="text-xs text-muted-foreground">Override plan limits for this company. Leave empty to use plan defaults.</p>
                     {[
@@ -285,6 +329,150 @@ export default function TenantsPage() {
                         </div>
                       );
                     })}
+                  </TabsContent>
+
+                  {/* Members Tab */}
+                  <TabsContent value="members" className="space-y-4">
+                    {/* Seat Usage */}
+                    <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/30">
+                      <div>
+                        <p className="text-sm font-medium">Seat Usage</p>
+                        <p className="text-xs text-muted-foreground">{currentSeats} of {maxUsers} seats used</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="w-32 h-2 rounded-full bg-muted overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-primary transition-all"
+                            style={{ width: `${Math.min((currentSeats / maxUsers) * 100, 100)}%` }}
+                          />
+                        </div>
+                        <Badge variant={seatsRemaining > 0 ? "secondary" : "destructive"} className="text-[10px]">
+                          {seatsRemaining > 0 ? `${seatsRemaining} remaining` : "Full"}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    {/* Invite Form */}
+                    <div className="flex items-end gap-2">
+                      <div className="flex-1">
+                        <Label className="text-xs">Invite by Email</Label>
+                        <div className="flex gap-2 mt-1">
+                          <Input
+                            type="email"
+                            placeholder="user@example.com"
+                            value={inviteEmail}
+                            onChange={(e) => setInviteEmail(e.target.value)}
+                            onKeyDown={(e) => e.key === "Enter" && handleInvite()}
+                          />
+                          <Select value={inviteRole} onValueChange={setInviteRole}>
+                            <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {MEMBER_ROLES.map((r) => (
+                                <SelectItem key={r} value={r} className="capitalize">{r}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        onClick={handleInvite}
+                        disabled={!inviteEmail || createInvite.isPending || seatsRemaining <= 0}
+                        className="gap-1"
+                      >
+                        <UserPlus className="h-3.5 w-3.5" /> Invite
+                      </Button>
+                    </div>
+
+                    <Separator />
+
+                    {/* Current Members */}
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+                        Members ({members.length})
+                      </p>
+                      {members.length === 0 ? (
+                        <p className="text-sm text-muted-foreground text-center py-6">No members yet. Invite someone to get started.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {members.map((m) => {
+                            const name = m.profile?.full_name || m.user_id.slice(0, 8);
+                            const initials = name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
+                            return (
+                              <div key={m.id} className="flex items-center justify-between p-2.5 rounded-lg border border-border">
+                                <div className="flex items-center gap-3">
+                                  <Avatar className="h-8 w-8">
+                                    <AvatarFallback className="text-[10px] bg-primary/10 text-primary">{initials}</AvatarFallback>
+                                  </Avatar>
+                                  <div>
+                                    <div className="flex items-center gap-1.5">
+                                      <p className="text-sm font-medium">{name}</p>
+                                      {m.is_owner && <Crown className="h-3 w-3 text-amber-500" />}
+                                    </div>
+                                    <p className="text-[10px] text-muted-foreground">{m.user_id.slice(0, 8)}...</p>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <Select
+                                    value={m.role}
+                                    onValueChange={(v) => updateMember.mutate({ id: m.id, tenant_id: selectedTenant.id, role: v })}
+                                  >
+                                    <SelectTrigger className="w-[100px] h-7 text-[11px]"><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                      {MEMBER_ROLES.map((r) => (
+                                        <SelectItem key={r} value={r} className="capitalize text-xs">{r}</SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                                    onClick={() => removeMember.mutate({ id: m.id, tenant_id: selectedTenant.id })}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </Button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Pending Invites */}
+                    {invites.length > 0 && (
+                      <div>
+                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+                          Pending Invitations ({invites.filter((i) => i.status === "pending").length})
+                        </p>
+                        <div className="space-y-2">
+                          {invites.filter((i) => i.status === "pending").map((inv) => (
+                            <div key={inv.id} className="flex items-center justify-between p-2.5 rounded-lg border border-dashed border-border">
+                              <div className="flex items-center gap-3">
+                                <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
+                                  <Mail className="h-3.5 w-3.5 text-muted-foreground" />
+                                </div>
+                                <div>
+                                  <p className="text-sm">{inv.email}</p>
+                                  <p className="text-[10px] text-muted-foreground capitalize">
+                                    Invited as {inv.role} · {new Date(inv.created_at).toLocaleDateString()}
+                                  </p>
+                                </div>
+                              </div>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                                onClick={() => cancelInvite.mutate({ id: inv.id, tenant_id: selectedTenant.id })}
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </TabsContent>
                 </Tabs>
               </CardContent>

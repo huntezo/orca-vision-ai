@@ -70,9 +70,9 @@ const App = () => (
               <Route path="patients" element={<PatientsPage />} />
               <Route path="appointments" element={<AppointmentsPage />} />
               <Route path="viewer" element={<ViewerPage />} />
-              <Route path="analysis" element={<AnalysisPage />} />
+              <Route path="analysis" element={<GatedRoute feature="ai_features"><AnalysisPage /></GatedRoute>} />
               <Route path="reports" element={<AdvancedReportsPage />} />
-              <Route path="3d" element={<Suspense fallback={<div className="p-6">Loading 3D viewer...</div>}><Visualization3DPage /></Suspense>} />
+              <Route path="3d" element={<Suspense fallback={<div className="p-6">Loading 3D viewer...</div>}><GatedRoute feature="simulation_3d"><Visualization3DPage /></GatedRoute></Suspense>} />
               <Route path="cases/:id" element={<CaseWorkspacePage />} />
               <Route path="cases/:id/records" element={<CaseWorkspacePage />} />
               <Route path="cases/:id/timeline" element={<CaseWorkspacePage />} />

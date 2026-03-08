@@ -392,7 +392,7 @@ export default function AnalysisPage() {
               <p className="text-sm text-foreground leading-relaxed">{sampleResult.summary}</p>
             </div>
             <div className="stat-card">
-              <h3 className="text-sm font-semibold text-foreground mb-3">Recommendations</h3>
+              <h3 className="text-sm font-semibold text-foreground mb-3">{t("recommendations")}</h3>
               <ul className="space-y-2">
                 {sampleResult.recommendations.map((r, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm text-foreground">

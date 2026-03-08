@@ -41,7 +41,7 @@ export default function SimulationWorkspacePage() {
   const [compareMode, setCompareMode] = useState<"before" | "after" | "overlay" | "split">("after");
   const [showLandmarks, setShowLandmarks] = useState(true);
   const [darkEnv, setDarkEnv] = useState(false);
-  const [rightTab, setRightTab] = useState("controls");
+  const [rightTab, setRightTab] = useState("diagnosis");
   const [selectedLandmark, setSelectedLandmark] = useState<Landmark3D | null>(null);
   const [currentStage, setCurrentStage] = useState(0);
 
@@ -284,7 +284,7 @@ export default function SimulationWorkspacePage() {
                 </TabsContent>
 
                 <TabsContent value="measures" className="mt-0">
-                  <MeasurementDeltaTable params={params} />
+                  <MeasurementDeltaTable params={params} baseline={DEFAULT_BASELINE} />
                 </TabsContent>
 
                 <TabsContent value="scenarios" className="mt-0">

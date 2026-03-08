@@ -314,7 +314,16 @@ Click 'Insert template' above for a structured starting point, or accept AI sugg
           <button onClick={() => setPlanText("")} className="flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary transition-colors">
             <RotateCcw className="h-4 w-4" /> Reset
           </button>
-          <button className="flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary transition-colors ml-auto">
+          <button onClick={() => {
+            const content = planText || "No treatment plan written yet.";
+            const blob = new Blob([content], { type: "text/plain" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `Treatment_Plan_Summary_${new Date().toISOString().slice(0, 10)}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+          }} className="flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary transition-colors ml-auto">
             <Download className="h-4 w-4" /> Export Summary
           </button>
         </div>

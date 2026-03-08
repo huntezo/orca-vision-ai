@@ -4,6 +4,7 @@ import { Upload, Sun, Contrast, Save, RotateCcw, Download, Ruler, Crosshair, Bra
 import { generateFacialPDF, type FacialReportData } from "@/lib/pdf-reports";
 import { useSaveFacialMeasurements, useSaveReport } from "@/hooks/use-case-persistence";
 import { FacialLandmarkViewer } from "./FacialLandmarkViewer";
+import { PrePostComparison } from "./PrePostComparison";
 
 // ─── Types ───
 
@@ -367,10 +368,7 @@ export function SoftTissueModule() {
             <p className="text-xs text-muted-foreground">Coming soon — AI-powered soft tissue prediction and VTO (Visual Treatment Objective) rendering.</p>
           </div>
 
-          <div className="stat-card border-dashed">
-            <h3 className="text-sm font-semibold text-muted-foreground mb-2">Before / After Compare</h3>
-            <p className="text-xs text-muted-foreground">Upload pre and post-treatment facial photos to compare soft tissue changes over time.</p>
-          </div>
+          <PrePostComparison />
         </div>
       </div>
 

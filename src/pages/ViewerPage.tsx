@@ -13,6 +13,7 @@ import { parseDicomFile, dicomToImageDataUrl, type DicomMetadata } from "@/lib/d
 import { WindowLevelControls } from "@/components/viewer/WindowLevelControls";
 import dicomParser from "dicom-parser";
 import { toast } from "sonner";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type Tool = "select" | "point" | "line" | "angle" | "text" | "pan" | "circle" | "rect" | "arrow" | "freehand" | "eraser" | "measure";
 

@@ -25,7 +25,7 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Building2, Plus, Search, CreditCard, Shield, BarChart3, Users, UserPlus, Mail, Trash2, Crown, X } from "lucide-react";
+import { Building2, Plus, Search, CreditCard, Shield, BarChart3, Users, UserPlus, Mail, Trash2, Crown, X, Sparkles } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
 const FEATURE_KEYS = [

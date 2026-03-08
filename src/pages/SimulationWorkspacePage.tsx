@@ -299,7 +299,7 @@ export default function SimulationWorkspacePage() {
                 </TabsContent>
 
                 <TabsContent value="measures" className="mt-0">
-                  <MeasurementDeltaTable params={params} baseline={DEFAULT_BASELINE} />
+                  <MeasurementDeltaTable params={params} baseline={baseline} />
                 </TabsContent>
 
                 <TabsContent value="scenarios" className="mt-0">

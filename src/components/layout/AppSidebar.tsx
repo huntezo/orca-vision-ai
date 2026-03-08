@@ -74,7 +74,7 @@ export function AppSidebar() {
   const { isSuperAdmin } = useSuperAdmin();
   const { features } = useFeatureGate();
 
-  const isActive = (href: string) => location.pathname === href || (href.includes("/cases/") && location.pathname.startsWith("/app/cases/"));
+  const isActive = (href: string) => location.pathname === href || (href.includes("/cases/") && location.pathname.startsWith(href.split("/cases/")[0] + "/cases/") && href.split("/").pop() === location.pathname.split("/").pop());
 
   const renderSection = (title: string, items: NavItem[]) => (
     <div className="mb-6">

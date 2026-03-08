@@ -24,6 +24,7 @@ const SuperAdminLayout = lazy(() => import("./pages/super-admin/SuperAdminLayout
 const SuperAdminDashboard = lazy(() => import("./pages/super-admin/SuperAdminDashboard"));
 const TenantsPage = lazy(() => import("./pages/super-admin/TenantsPage"));
 const PlansPage = lazy(() => import("./pages/super-admin/PlansPage"));
+const UsageAnalyticsPage = lazy(() => import("./pages/super-admin/UsageAnalyticsPage"));
 import AIProvidersPage from "./pages/AIProvidersPage";
 import AdminPage from "./pages/AdminPage";
 import UsersPage from "./pages/admin/UsersPage";

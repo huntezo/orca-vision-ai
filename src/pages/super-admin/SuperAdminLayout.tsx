@@ -2,13 +2,14 @@ import { Outlet, Link, useLocation, Navigate } from "react-router-dom";
 import { useSuperAdmin } from "@/hooks/use-super-admin";
 import { cn } from "@/lib/utils";
 import {
-  LayoutDashboard, Building2, CreditCard, Shield, Loader2
+  LayoutDashboard, Building2, CreditCard, BarChart3, Shield, Loader2
 } from "lucide-react";
 
 const NAV_ITEMS = [
   { to: "/super-admin", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/super-admin/tenants", label: "Tenants", icon: Building2 },
   { to: "/super-admin/plans", label: "Plans", icon: CreditCard },
+  { to: "/super-admin/analytics", label: "Usage Analytics", icon: BarChart3 },
 ];
 
 export default function SuperAdminLayout() {

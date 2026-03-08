@@ -16,9 +16,10 @@ import { TracingOverlayControls } from "@/components/clinical/TracingOverlayCont
 import { getCaseById, SAMPLE_CASES } from "@/lib/case-data";
 import { generateDiagnosis, generateTreatmentSuggestions } from "@/lib/ceph-engine";
 import { computeAllMeasurements, generateSampleLandmarks, type LandmarkSet, type LandmarkId, type Point2D, MEASUREMENT_RULES } from "@/lib/ceph-math";
-import { ArrowLeft, Crosshair, Upload, Brain, Eye, EyeOff, Ruler, RefreshCw, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Crosshair, Upload, Brain, Eye, EyeOff, Ruler, RefreshCw, AlertTriangle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 
 export default function CaseWorkspacePage() {
   const { id } = useParams<{ id: string }>();
@@ -59,6 +60,23 @@ export default function CaseWorkspacePage() {
 
   // Analysis mode switching
   const [analysisMode, setAnalysisMode] = useState<"table" | "chart" | "profilogram" | "landmarks">("table");
+
+  // Digitization & PA image state
+  const [digitizationImg, setDigitizationImg] = useState<string | null>(null);
+  const [paImg, setPaImg] = useState<string | null>(null);
+  const [showLandmarksOverlay, setShowLandmarksOverlay] = useState(true);
+  const [showRulerOverlay, setShowRulerOverlay] = useState(false);
+
+  const handleImageUpload = useCallback((setter: (v: string | null) => void, label: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/") && !file.name.toLowerCase().endsWith(".dcm")) {
+      toast.error("Unsupported file type"); return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => { setter(ev.target?.result as string); toast.success(`${label} loaded`, { description: file.name }); };
+    reader.readAsDataURL(file);
+  }, []);
 
   return (
     <div className="flex flex-col h-full -m-6">

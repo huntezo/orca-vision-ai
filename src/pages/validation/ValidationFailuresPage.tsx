@@ -26,6 +26,7 @@ const categoryLabels: Record<string, string> = {
 };
 
 export default function ValidationFailuresPage() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [failures, setFailures] = useState<FailureRow[]>([]);
   const [loading, setLoading] = useState(true);

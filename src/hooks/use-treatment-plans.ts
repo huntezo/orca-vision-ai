@@ -30,6 +30,7 @@ export function useSaveTreatmentPlan() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (plan: any) => {
+      if (!user?.id) { toast.info("Demo mode — plan not saved"); return; }
       const { error } = await supabase.from("treatment_plans" as any).insert({ ...plan, user_id: user!.id });
       if (error) throw error;
     },
@@ -60,7 +61,7 @@ export function useApproveTreatmentPlan() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, caseId }: { id: string; caseId: string }) => {
-      // Deselect all other plans for this case
+      if (!user?.id) { toast.info("Demo mode — approval not saved"); return; }
       await supabase.from("treatment_plans" as any).update({ is_selected: false }).eq("case_id", caseId).eq("user_id", user!.id);
       // Approve and select
       const { error } = await supabase.from("treatment_plans" as any).update({
@@ -261,6 +262,7 @@ export function useSaveTemplate() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (template: any) => {
+      if (!user?.id) { toast.info("Demo mode — template not saved"); return; }
       const { error } = await supabase.from("treatment_templates" as any).insert({ ...template, user_id: user!.id });
       if (error) throw error;
     },
@@ -277,6 +279,7 @@ export function useTrackTreatmentEvent() {
   const { user } = useAuth();
   return useMutation({
     mutationFn: async ({ eventType, planId, metadata }: { eventType: string; planId?: string; metadata?: Record<string, any> }) => {
+      if (!user?.id) return;
       await supabase.from("treatment_analytics" as any).insert({
         user_id: user!.id,
         event_type: eventType,

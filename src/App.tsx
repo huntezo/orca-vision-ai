@@ -50,6 +50,7 @@ import RegulatoryClaimsPage from "./pages/regulatory/RegulatoryClaimsPage";
 import RegulatoryRiskPage from "./pages/regulatory/RegulatoryRiskPage";
 import ChangeControlPage from "./pages/regulatory/ChangeControlPage";
 import PostMarketPage from "./pages/regulatory/PostMarketPage";
+const DemoTreatmentAssistantPage = lazy(() => import("./pages/DemoTreatmentAssistantPage"));
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -66,6 +67,7 @@ const App = () => (
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/demo/treatment-assistant" element={<Suspense fallback={<div className="p-6">Loading demo…</div>}><DemoTreatmentAssistantPage /></Suspense>} />
 
             {/* App (Dashboard Layout) — Protected */}
             <Route path="/app" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>

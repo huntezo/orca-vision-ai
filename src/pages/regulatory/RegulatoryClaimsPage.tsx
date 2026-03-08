@@ -21,6 +21,7 @@ const statusConfig: Record<ClaimStatus, { label: string; color: string; icon: ty
 };
 
 export default function RegulatoryClaimsPage() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [claims, setClaims] = useState<ClaimRow[]>([]);
   const [loading, setLoading] = useState(true);

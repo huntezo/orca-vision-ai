@@ -30,6 +30,7 @@ const doctorNav: NavItem[] = [
   { title: "Reports", href: "/app/reports", icon: FileText },
   { title: "3D Visualization", href: "/app/3d", icon: Cpu, feature: "simulation_3d" },
   { title: "3D Simulation", href: "/app/cases/CASE-1001/simulation-3d", icon: Box, badge: "New", feature: "simulation_3d" },
+  { title: "Treatment Assistant", href: "/app/cases/CASE-1001/treatment-assistant", icon: Sparkles, badge: "AI", feature: "ai_features" },
   { title: "Case Workspace", href: "/app/cases/CASE-1001", icon: FolderOpen },
 ];
 

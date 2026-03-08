@@ -132,11 +132,11 @@ export default function ValidationDatasetsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-foreground">Validation Datasets</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Manage clinical validation datasets, gold standards, and benchmark data</p>
+          <h1 className="text-xl font-bold text-foreground">{t("validation_datasets_title")}</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("validation_datasets_subtitle")}</p>
         </div>
         <button onClick={() => setShowNew(true)} className="flex items-center gap-2 rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity">
-          <Plus className="h-4 w-4" /> New Dataset
+          <Plus className="h-4 w-4" /> {t("new_dataset")}
         </button>
       </div>
 

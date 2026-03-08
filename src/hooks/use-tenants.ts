@@ -224,7 +224,7 @@ export function useCreateTenantInvite() {
       const { data: { session } } = await supabase.auth.getSession();
       const { data, error } = await supabase
         .from("tenant_invites")
-        .insert({ ...invite, invited_by: user?.id })
+        .insert({ ...invite, invited_by: session?.user?.id })
         .select()
         .single();
       if (error) throw error;

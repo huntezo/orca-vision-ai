@@ -34,6 +34,8 @@ Given the patient data and diagnostic findings, generate multiple treatment plan
 
 Always generate at least 2-3 alternative plans including extraction and non-extraction options when applicable.
 
+${summary_language === "ar" ? `IMPORTANT: Also generate a "patient_summary_ar" field for each plan — a patient-friendly Arabic summary explaining the treatment in simple Arabic, suitable for non-medical audiences. Use proper medical Arabic terminology where needed but keep it accessible.` : ""}
+
 Respond with a JSON object following this exact schema:
 {
   "plans": [

@@ -29,6 +29,16 @@ import DatasetsPage from "./pages/research/DatasetsPage";
 import TrainingPage from "./pages/research/TrainingPage";
 import ModelsPage from "./pages/research/ModelsPage";
 import ExperimentsPage from "./pages/research/ExperimentsPage";
+// Validation
+import ValidationDatasetsPage from "./pages/validation/ValidationDatasetsPage";
+import ValidationEvaluationsPage from "./pages/validation/ValidationEvaluationsPage";
+import ValidationFailuresPage from "./pages/validation/ValidationFailuresPage";
+// Regulatory
+import RegulatoryEvidencePage from "./pages/regulatory/RegulatoryEvidencePage";
+import RegulatoryClaimsPage from "./pages/regulatory/RegulatoryClaimsPage";
+import RegulatoryRiskPage from "./pages/regulatory/RegulatoryRiskPage";
+import ChangeControlPage from "./pages/regulatory/ChangeControlPage";
+import PostMarketPage from "./pages/regulatory/PostMarketPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -72,6 +82,22 @@ const App = () => (
               <Route path="training" element={<TrainingPage />} />
               <Route path="models" element={<ModelsPage />} />
               <Route path="experiments" element={<ExperimentsPage />} />
+            </Route>
+
+            {/* Validation — Protected */}
+            <Route path="/validation" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
+              <Route path="datasets" element={<ValidationDatasetsPage />} />
+              <Route path="evaluations" element={<ValidationEvaluationsPage />} />
+              <Route path="failures" element={<ValidationFailuresPage />} />
+            </Route>
+
+            {/* Regulatory — Protected */}
+            <Route path="/regulatory" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
+              <Route path="evidence" element={<RegulatoryEvidencePage />} />
+              <Route path="claims" element={<RegulatoryClaimsPage />} />
+              <Route path="risk" element={<RegulatoryRiskPage />} />
+              <Route path="change-control" element={<ChangeControlPage />} />
+              <Route path="post-market" element={<PostMarketPage />} />
             </Route>
 
             {/* Admin — Protected */}

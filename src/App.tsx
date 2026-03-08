@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { GatedRoute } from "@/components/feature-gate/GatedRoute";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -69,9 +70,9 @@ const App = () => (
               <Route path="patients" element={<PatientsPage />} />
               <Route path="appointments" element={<AppointmentsPage />} />
               <Route path="viewer" element={<ViewerPage />} />
-              <Route path="analysis" element={<AnalysisPage />} />
+              <Route path="analysis" element={<GatedRoute feature="ai_features"><AnalysisPage /></GatedRoute>} />
               <Route path="reports" element={<AdvancedReportsPage />} />
-              <Route path="3d" element={<Suspense fallback={<div className="p-6">Loading 3D viewer...</div>}><Visualization3DPage /></Suspense>} />
+              <Route path="3d" element={<Suspense fallback={<div className="p-6">Loading 3D viewer...</div>}><GatedRoute feature="simulation_3d"><Visualization3DPage /></GatedRoute></Suspense>} />
               <Route path="cases/:id" element={<CaseWorkspacePage />} />
               <Route path="cases/:id/records" element={<CaseWorkspacePage />} />
               <Route path="cases/:id/timeline" element={<CaseWorkspacePage />} />
@@ -81,23 +82,23 @@ const App = () => (
               <Route path="cases/:id/treatment" element={<CaseWorkspacePage />} />
               <Route path="cases/:id/superimposition" element={<CaseWorkspacePage />} />
               <Route path="cases/:id/timelapse" element={<CaseWorkspacePage />} />
-              <Route path="cases/:id/simulation-3d" element={<Suspense fallback={<div className="p-6">Loading simulation…</div>}><SimulationWorkspacePage /></Suspense>} />
-              <Route path="cases/:id/simulation-3d/scenarios" element={<Suspense fallback={<div className="p-6">Loading simulation…</div>}><SimulationWorkspacePage /></Suspense>} />
+              <Route path="cases/:id/simulation-3d" element={<Suspense fallback={<div className="p-6">Loading simulation…</div>}><GatedRoute feature="simulation_3d"><SimulationWorkspacePage /></GatedRoute></Suspense>} />
+              <Route path="cases/:id/simulation-3d/scenarios" element={<Suspense fallback={<div className="p-6">Loading simulation…</div>}><GatedRoute feature="simulation_3d"><SimulationWorkspacePage /></GatedRoute></Suspense>} />
             </Route>
 
             {/* Research — Protected */}
             <Route path="/research" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
-              <Route path="datasets" element={<DatasetsPage />} />
-              <Route path="training" element={<TrainingPage />} />
-              <Route path="models" element={<ModelsPage />} />
-              <Route path="experiments" element={<ExperimentsPage />} />
+              <Route path="datasets" element={<GatedRoute feature="research_validation"><DatasetsPage /></GatedRoute>} />
+              <Route path="training" element={<GatedRoute feature="research_validation"><TrainingPage /></GatedRoute>} />
+              <Route path="models" element={<GatedRoute feature="research_validation"><ModelsPage /></GatedRoute>} />
+              <Route path="experiments" element={<GatedRoute feature="research_validation"><ExperimentsPage /></GatedRoute>} />
             </Route>
 
             {/* Validation — Protected */}
             <Route path="/validation" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
-              <Route path="datasets" element={<ValidationDatasetsPage />} />
-              <Route path="evaluations" element={<ValidationEvaluationsPage />} />
-              <Route path="failures" element={<ValidationFailuresPage />} />
+              <Route path="datasets" element={<GatedRoute feature="research_validation"><ValidationDatasetsPage /></GatedRoute>} />
+              <Route path="evaluations" element={<GatedRoute feature="research_validation"><ValidationEvaluationsPage /></GatedRoute>} />
+              <Route path="failures" element={<GatedRoute feature="research_validation"><ValidationFailuresPage /></GatedRoute>} />
             </Route>
 
             {/* Regulatory — Protected */}

@@ -31,6 +31,7 @@ const statusConfig: Record<EvidenceStatus, { label: string; color: string; icon:
 };
 
 export default function RegulatoryEvidencePage() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [evidence, setEvidence] = useState<EvidenceRow[]>([]);
   const [loading, setLoading] = useState(true);

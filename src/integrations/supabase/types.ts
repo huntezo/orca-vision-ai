@@ -56,6 +56,164 @@ export type Database = {
         }
         Relationships: []
       }
+      change_control_records: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          dataset_version: string | null
+          id: string
+          model_version: string | null
+          release_notes: string | null
+          risk_impact: string | null
+          rollback_available: boolean
+          software_version: string
+          status: string
+          training_date: string | null
+          user_id: string
+          validation_accuracy: number | null
+          validation_report_ref: string | null
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          dataset_version?: string | null
+          id?: string
+          model_version?: string | null
+          release_notes?: string | null
+          risk_impact?: string | null
+          rollback_available?: boolean
+          software_version: string
+          status?: string
+          training_date?: string | null
+          user_id: string
+          validation_accuracy?: number | null
+          validation_report_ref?: string | null
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          dataset_version?: string | null
+          id?: string
+          model_version?: string | null
+          release_notes?: string | null
+          risk_impact?: string | null
+          rollback_available?: boolean
+          software_version?: string
+          status?: string
+          training_date?: string | null
+          user_id?: string
+          validation_accuracy?: number | null
+          validation_report_ref?: string | null
+        }
+        Relationships: []
+      }
+      evaluation_runs: {
+        Row: {
+          comparison_target: string | null
+          completed_at: string | null
+          created_at: string
+          dataset_id: string | null
+          id: string
+          metrics: Json | null
+          model_version: string
+          name: string
+          provider: string | null
+          started_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          comparison_target?: string | null
+          completed_at?: string | null
+          created_at?: string
+          dataset_id?: string | null
+          id?: string
+          metrics?: Json | null
+          model_version: string
+          name: string
+          provider?: string | null
+          started_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          comparison_target?: string | null
+          completed_at?: string | null
+          created_at?: string
+          dataset_id?: string | null
+          id?: string
+          metrics?: Json | null
+          model_version?: string
+          name?: string
+          provider?: string | null
+          started_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evaluation_runs_dataset_id_fkey"
+            columns: ["dataset_id"]
+            isOneToOne: false
+            referencedRelation: "validation_datasets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      evidence_items: {
+        Row: {
+          approved_at: string | null
+          category: string
+          created_at: string
+          dataset_ref: string | null
+          description: string | null
+          file_paths: string[] | null
+          id: string
+          model_version: string | null
+          owner: string | null
+          report_ref: string | null
+          status: Database["public"]["Enums"]["evidence_status"]
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          approved_at?: string | null
+          category: string
+          created_at?: string
+          dataset_ref?: string | null
+          description?: string | null
+          file_paths?: string[] | null
+          id?: string
+          model_version?: string | null
+          owner?: string | null
+          report_ref?: string | null
+          status?: Database["public"]["Enums"]["evidence_status"]
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          category?: string
+          created_at?: string
+          dataset_ref?: string | null
+          description?: string | null
+          file_paths?: string[] | null
+          id?: string
+          model_version?: string | null
+          owner?: string | null
+          report_ref?: string | null
+          status?: Database["public"]["Enums"]["evidence_status"]
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       facial_measurements: {
         Row: {
           case_id: string
@@ -102,6 +260,152 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      failure_cases: {
+        Row: {
+          action_taken: string | null
+          actual_output: Json | null
+          case_ref: string
+          created_at: string
+          error_category: string
+          evaluation_id: string | null
+          expected_output: Json | null
+          id: string
+          resolved_at: string | null
+          reviewer_notes: string | null
+          root_cause: string | null
+          send_to_retrain: boolean
+          severity: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          action_taken?: string | null
+          actual_output?: Json | null
+          case_ref: string
+          created_at?: string
+          error_category: string
+          evaluation_id?: string | null
+          expected_output?: Json | null
+          id?: string
+          resolved_at?: string | null
+          reviewer_notes?: string | null
+          root_cause?: string | null
+          send_to_retrain?: boolean
+          severity?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          action_taken?: string | null
+          actual_output?: Json | null
+          case_ref?: string
+          created_at?: string
+          error_category?: string
+          evaluation_id?: string | null
+          expected_output?: Json | null
+          id?: string
+          resolved_at?: string | null
+          reviewer_notes?: string | null
+          root_cause?: string | null
+          send_to_retrain?: boolean
+          severity?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "failure_cases_evaluation_id_fkey"
+            columns: ["evaluation_id"]
+            isOneToOne: false
+            referencedRelation: "evaluation_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      model_claims: {
+        Row: {
+          approved_at: string | null
+          claim_text: string
+          created_at: string
+          id: string
+          intended_use: string | null
+          linked_evidence_ids: string[] | null
+          region_scope: string | null
+          related_module: string | null
+          reviewer_notes: string | null
+          status: Database["public"]["Enums"]["evidence_status"]
+          user_id: string
+        }
+        Insert: {
+          approved_at?: string | null
+          claim_text: string
+          created_at?: string
+          id?: string
+          intended_use?: string | null
+          linked_evidence_ids?: string[] | null
+          region_scope?: string | null
+          related_module?: string | null
+          reviewer_notes?: string | null
+          status?: Database["public"]["Enums"]["evidence_status"]
+          user_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          claim_text?: string
+          created_at?: string
+          id?: string
+          intended_use?: string | null
+          linked_evidence_ids?: string[] | null
+          region_scope?: string | null
+          related_module?: string | null
+          reviewer_notes?: string | null
+          status?: Database["public"]["Enums"]["evidence_status"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      post_market_events: {
+        Row: {
+          created_at: string
+          description: string
+          event_type: string
+          id: string
+          model_version: string | null
+          resolution: string | null
+          resolved_at: string | null
+          severity: string
+          source: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          event_type: string
+          id?: string
+          model_version?: string | null
+          resolution?: string | null
+          resolved_at?: string | null
+          severity?: string
+          source?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          event_type?: string
+          id?: string
+          model_version?: string | null
+          resolution?: string | null
+          resolved_at?: string | null
+          severity?: string
+          source?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -176,6 +480,54 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      risk_items: {
+        Row: {
+          created_at: string
+          hazard: string
+          id: string
+          linked_failure_ids: string[] | null
+          linked_feature: string | null
+          linked_test_evidence: string[] | null
+          mitigation: string | null
+          probability: Database["public"]["Enums"]["risk_probability"]
+          residual_risk: string | null
+          severity: Database["public"]["Enums"]["risk_severity"]
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          hazard: string
+          id?: string
+          linked_failure_ids?: string[] | null
+          linked_feature?: string | null
+          linked_test_evidence?: string[] | null
+          mitigation?: string | null
+          probability?: Database["public"]["Enums"]["risk_probability"]
+          residual_risk?: string | null
+          severity?: Database["public"]["Enums"]["risk_severity"]
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          hazard?: string
+          id?: string
+          linked_failure_ids?: string[] | null
+          linked_feature?: string | null
+          linked_test_evidence?: string[] | null
+          mitigation?: string | null
+          probability?: Database["public"]["Enums"]["risk_probability"]
+          residual_risk?: string | null
+          severity?: Database["public"]["Enums"]["risk_severity"]
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       tooth_measurements: {
         Row: {
@@ -254,6 +606,170 @@ export type Database = {
         }
         Relationships: []
       }
+      validation_cases: {
+        Row: {
+          ai_output: Json | null
+          case_ref: string
+          consensus_result: Json | null
+          created_at: string
+          dataset_id: string
+          ground_truth: Json | null
+          id: string
+          notes: string | null
+          reviewer_annotations: Json | null
+          reviewer_confidence: number | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          ai_output?: Json | null
+          case_ref: string
+          consensus_result?: Json | null
+          created_at?: string
+          dataset_id: string
+          ground_truth?: Json | null
+          id?: string
+          notes?: string | null
+          reviewer_annotations?: Json | null
+          reviewer_confidence?: number | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ai_output?: Json | null
+          case_ref?: string
+          consensus_result?: Json | null
+          created_at?: string
+          dataset_id?: string
+          ground_truth?: Json | null
+          id?: string
+          notes?: string | null
+          reviewer_annotations?: Json | null
+          reviewer_confidence?: number | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "validation_cases_dataset_id_fkey"
+            columns: ["dataset_id"]
+            isOneToOne: false
+            referencedRelation: "validation_datasets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      validation_datasets: {
+        Row: {
+          annotation_type: string
+          approved_at: string | null
+          case_count: number
+          created_at: string
+          description: string | null
+          frozen: boolean
+          id: string
+          modality: string
+          name: string
+          reviewer_ids: string[] | null
+          status: Database["public"]["Enums"]["validation_status"]
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          annotation_type?: string
+          approved_at?: string | null
+          case_count?: number
+          created_at?: string
+          description?: string | null
+          frozen?: boolean
+          id?: string
+          modality?: string
+          name: string
+          reviewer_ids?: string[] | null
+          status?: Database["public"]["Enums"]["validation_status"]
+          updated_at?: string
+          user_id: string
+          version?: number
+        }
+        Update: {
+          annotation_type?: string
+          approved_at?: string | null
+          case_count?: number
+          created_at?: string
+          description?: string | null
+          frozen?: boolean
+          id?: string
+          modality?: string
+          name?: string
+          reviewer_ids?: string[] | null
+          status?: Database["public"]["Enums"]["validation_status"]
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      validation_reviews: {
+        Row: {
+          annotations: Json | null
+          case_id: string | null
+          created_at: string
+          dataset_id: string
+          id: string
+          notes: string | null
+          reviewed_at: string | null
+          reviewer_name: string
+          role: string
+          user_id: string
+          verdict: string
+        }
+        Insert: {
+          annotations?: Json | null
+          case_id?: string | null
+          created_at?: string
+          dataset_id: string
+          id?: string
+          notes?: string | null
+          reviewed_at?: string | null
+          reviewer_name: string
+          role?: string
+          user_id: string
+          verdict?: string
+        }
+        Update: {
+          annotations?: Json | null
+          case_id?: string | null
+          created_at?: string
+          dataset_id?: string
+          id?: string
+          notes?: string | null
+          reviewed_at?: string | null
+          reviewer_name?: string
+          role?: string
+          user_id?: string
+          verdict?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "validation_reviews_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "validation_cases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "validation_reviews_dataset_id_fkey"
+            columns: ["dataset_id"]
+            isOneToOne: false
+            referencedRelation: "validation_datasets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -269,6 +785,15 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
+      evidence_status: "draft" | "pending_review" | "approved" | "rejected"
+      risk_probability:
+        | "improbable"
+        | "remote"
+        | "occasional"
+        | "probable"
+        | "frequent"
+      risk_severity: "negligible" | "minor" | "serious" | "critical"
+      validation_status: "draft" | "in_review" | "approved" | "archived"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -397,6 +922,16 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "moderator", "user"],
+      evidence_status: ["draft", "pending_review", "approved", "rejected"],
+      risk_probability: [
+        "improbable",
+        "remote",
+        "occasional",
+        "probable",
+        "frequent",
+      ],
+      risk_severity: ["negligible", "minor", "serious", "critical"],
+      validation_status: ["draft", "in_review", "approved", "archived"],
     },
   },
 } as const

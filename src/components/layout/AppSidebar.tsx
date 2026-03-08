@@ -4,7 +4,8 @@ import {
   LayoutDashboard, Users, Calendar, ImageIcon, Brain, FlaskConical,
   Settings, Shield, ChevronLeft, ChevronRight,
   Activity, Database, Server, FileText,
-  Stethoscope, UserCog, BarChart3, Cpu, FolderOpen, Map
+  Stethoscope, UserCog, BarChart3, Cpu, FolderOpen, Map,
+  ClipboardCheck, Target, AlertTriangle, GitBranch, Eye, FileCheck
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +32,20 @@ const researchNav: NavItem[] = [
   { title: "Training", href: "/research/training", icon: FlaskConical },
   { title: "Models", href: "/research/models", icon: Activity },
   { title: "Experiments", href: "/research/experiments", icon: BarChart3 },
+];
+
+const validationNav: NavItem[] = [
+  { title: "Datasets", href: "/validation/datasets", icon: Database },
+  { title: "Evaluations", href: "/validation/evaluations", icon: Target },
+  { title: "Failures", href: "/validation/failures", icon: AlertTriangle },
+];
+
+const regulatoryNav: NavItem[] = [
+  { title: "Evidence", href: "/regulatory/evidence", icon: FileCheck },
+  { title: "Claims", href: "/regulatory/claims", icon: ClipboardCheck },
+  { title: "Risk Management", href: "/regulatory/risk", icon: Shield },
+  { title: "Change Control", href: "/regulatory/change-control", icon: GitBranch },
+  { title: "Post-Market", href: "/regulatory/post-market", icon: Eye },
 ];
 
 const adminNav: NavItem[] = [
@@ -112,6 +127,8 @@ export function AppSidebar() {
       <div className="flex-1 overflow-y-auto py-4">
         {renderSection("Clinical", doctorNav)}
         {renderSection("Research", researchNav)}
+        {renderSection("Validation", validationNav)}
+        {renderSection("Regulatory", regulatoryNav)}
         {renderSection("Administration", adminNav)}
       </div>
 

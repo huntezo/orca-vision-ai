@@ -30,6 +30,7 @@ const riskColor = (score: number) => {
 };
 
 export default function RegulatoryRiskPage() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [risks, setRisks] = useState<RiskRow[]>([]);
   const [loading, setLoading] = useState(true);

@@ -179,6 +179,13 @@ export function SoftTissueModule() {
 
   const resetAll = () => { setMeasurements(initialMeasurements); };
 
+  const handleLandmarkMeasurementsUpdate = useCallback((updates: { id: string; value: number }[]) => {
+    setMeasurements(prev => prev.map(m => {
+      const upd = updates.find(u => u.id === m.id);
+      return upd ? { ...m, value: upd.value, edited: true } : m;
+    }));
+  }, []);
+
   const handleSave = async () => {
     await saveFacialMeasurements("CASE-1001", measurements.map(m => ({
       name: m.name, value: m.value, unit: m.unit, category: m.category, edited: m.edited,

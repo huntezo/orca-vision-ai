@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Tables } from "@/integrations/supabase/types";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type EvidenceRow = Tables<"evidence_items">;
 type EvidenceStatus = "draft" | "pending_review" | "approved" | "rejected";

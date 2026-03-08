@@ -9,7 +9,8 @@
 
 import { useState, useCallback, useRef, useMemo, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { Move, RotateCcw } from "lucide-react";
+import { Move, RotateCcw, Undo2, Redo2 } from "lucide-react";
+import { useLandmarkHistory } from "@/hooks/use-landmark-history";
 
 // ─── Landmark definitions with initial positions (% of viewBox) ───
 
@@ -184,26 +185,33 @@ export function FacialLandmarkViewer({
   showLandmarks, showMeasurementLines, brightness, contrast, imageLoaded, onMeasurementsUpdate,
 }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
-  const [landmarks, setLandmarks] = useState<FacialLandmark[]>(INITIAL_LANDMARKS);
+  const { current: landmarks, pushState, undo, redo, reset: resetHistory, canUndo, canRedo, editedIds, stepLabel } = useLandmarkHistory(INITIAL_LANDMARKS);
   const [dragging, setDragging] = useState<string | null>(null);
   const [hoveredLm, setHoveredLm] = useState<string | null>(null);
-  const [editedIds, setEditedIds] = useState<Set<string>>(new Set());
+  // Transient position while dragging (not yet committed to history)
+  const [dragPos, setDragPos] = useState<{ id: string; x: number; y: number } | null>(null);
+
+  // Merge drag position into landmarks for rendering
+  const displayLandmarks = useMemo(() => {
+    if (!dragPos) return landmarks;
+    return landmarks.map(lm => lm.id === dragPos.id ? { ...lm, x: dragPos.x, y: dragPos.y } : lm);
+  }, [landmarks, dragPos]);
 
   const lmMap = useMemo(() => {
     const m: Record<string, FacialLandmark> = {};
-    landmarks.forEach(lm => { m[lm.id] = lm; });
+    displayLandmarks.forEach(lm => { m[lm.id] = lm; });
     return m;
-  }, [landmarks]);
+  }, [displayLandmarks]);
 
   // Recalculate measurements when landmarks change
   useEffect(() => {
-    if (editedIds.size === 0) return;
+    if (editedIds.size === 0 && !dragPos) return;
     const updates = DERIVATIONS.map(d => ({
       id: d.measurementId,
       value: d.compute(lmMap),
     }));
     onMeasurementsUpdate(updates);
-  }, [lmMap, editedIds, onMeasurementsUpdate]);
+  }, [lmMap, editedIds, dragPos, onMeasurementsUpdate]);
 
   const getSVGPoint = useCallback((e: React.MouseEvent | MouseEvent): { x: number; y: number } | null => {
     const svg = svgRef.current;
@@ -225,17 +233,22 @@ export function FacialLandmarkViewer({
     if (!dragging) return;
     const pt = getSVGPoint(e);
     if (!pt) return;
-    setLandmarks(prev => prev.map(lm => lm.id === dragging ? { ...lm, x: pt.x, y: pt.y } : lm));
-    setEditedIds(prev => new Set(prev).add(dragging));
+    setDragPos({ id: dragging, x: pt.x, y: pt.y });
   }, [dragging, getSVGPoint]);
 
   const handlePointerUp = useCallback(() => {
+    if (dragging && dragPos) {
+      // Commit drag to history
+      const newLandmarks = landmarks.map(lm => lm.id === dragPos.id ? { ...lm, x: dragPos.x, y: dragPos.y } : lm);
+      pushState(newLandmarks, dragging);
+    }
     setDragging(null);
-  }, []);
+    setDragPos(null);
+  }, [dragging, dragPos, landmarks, pushState]);
 
   const resetLandmarks = useCallback(() => {
-    setLandmarks(INITIAL_LANDMARKS);
-    setEditedIds(new Set());
+    resetHistory(INITIAL_LANDMARKS);
+    setDragPos(null);
     // Reset measurements to initial
     const updates = DERIVATIONS.map(d => {
       const initMap: Record<string, FacialLandmark> = {};
@@ -243,7 +256,23 @@ export function FacialLandmarkViewer({
       return { id: d.measurementId, value: d.compute(initMap) };
     });
     onMeasurementsUpdate(updates);
-  }, [onMeasurementsUpdate]);
+  }, [onMeasurementsUpdate, resetHistory]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) { redo(); } else { undo(); }
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'y') {
+        e.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [undo, redo]);
 
   return (
     <div className="relative rounded-lg bg-secondary/30 border border-border overflow-hidden" style={{ height: 500 }}>
@@ -345,7 +374,7 @@ export function FacialLandmarkViewer({
           })()}
 
           {/* Draggable landmarks */}
-          {showLandmarks && landmarks.map(lm => {
+          {showLandmarks && displayLandmarks.map(lm => {
             const isEdited = editedIds.has(lm.id);
             const isActive = dragging === lm.id;
             const isHovered = hoveredLm === lm.id;
@@ -395,12 +424,23 @@ export function FacialLandmarkViewer({
         </svg>
       )}
 
-      {/* Editing indicator */}
+      {/* Editing indicator + Undo/Redo controls */}
       {editedIds.size > 0 && (
-        <div className="absolute top-3 left-3 flex items-center gap-2">
+        <div className="absolute top-3 left-3 flex items-center gap-1.5">
           <span className="rounded-full bg-warning/10 border border-warning/20 px-2.5 py-1 text-[10px] font-medium text-warning flex items-center gap-1.5">
             <Move className="h-3 w-3" /> {editedIds.size} landmark{editedIds.size > 1 ? "s" : ""} moved
           </span>
+          <button onClick={undo} disabled={!canUndo}
+            title="Undo (Ctrl+Z)"
+            className="rounded-full bg-card/80 backdrop-blur-sm border border-border p-1.5 text-foreground hover:bg-secondary disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+            <Undo2 className="h-3 w-3" />
+          </button>
+          <button onClick={redo} disabled={!canRedo}
+            title="Redo (Ctrl+Shift+Z)"
+            className="rounded-full bg-card/80 backdrop-blur-sm border border-border p-1.5 text-foreground hover:bg-secondary disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+            <Redo2 className="h-3 w-3" />
+          </button>
+          <span className="text-[9px] text-muted-foreground tabular-nums">{stepLabel}</span>
           <button onClick={resetLandmarks}
             className="rounded-full bg-card/80 backdrop-blur-sm border border-border px-2 py-1 text-[10px] font-medium text-foreground hover:bg-secondary transition-colors flex items-center gap-1">
             <RotateCcw className="h-2.5 w-2.5" /> Reset

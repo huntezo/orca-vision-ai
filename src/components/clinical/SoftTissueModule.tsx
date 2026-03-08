@@ -134,7 +134,13 @@ const initialMeasurements: FacialMeasurement[] = [
 
 // ─── Component ───
 
-export function SoftTissueModule() {
+interface SoftTissueModuleProps {
+  patientName?: string;
+  patientId?: string;
+  caseId?: string;
+}
+
+export function SoftTissueModule({ patientName = "Patient", patientId = "—", caseId }: SoftTissueModuleProps) {
   const [brightness, setBrightness] = useState(100);
   const [contrast, setContrast] = useState(100);
   const [showLandmarks, setShowLandmarks] = useState(true);
@@ -155,7 +161,7 @@ export function SoftTissueModule() {
 
   const handleExportPDF = useCallback(() => {
     const reportData: FacialReportData = {
-      patient: { name: "Sarah Johnson", id: "P-1001", age: "28y", gender: "Female", doctor: "Dr. Ahmad Hassan", caseId: "CASE-1001" },
+      patient: { name: patientName, id: patientId, caseId },
       measurements: measurements.map(m => ({
         name: m.name, value: m.value, unit: m.unit, normalDisplay: m.normalDisplay,
         category: m.category, status: getStatus(m.value, m.normalMin, m.normalMax), edited: m.edited,
@@ -368,7 +374,7 @@ export function SoftTissueModule() {
             <p className="text-xs text-muted-foreground">Coming soon — AI-powered soft tissue prediction and VTO (Visual Treatment Objective) rendering.</p>
           </div>
 
-          <PrePostComparison />
+          <PrePostComparison patientName={patientName} patientId={patientId} caseId={caseId} />
         </div>
       </div>
 

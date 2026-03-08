@@ -325,7 +325,7 @@ export default function CaseWorkspacePage() {
         )}
 
         {/* SOFT TISSUE */}
-        {activeTab === "soft-tissue" && <SoftTissueModule />}
+        {activeTab === "soft-tissue" && <SoftTissueModule patientName={caseData.patientName} patientId={caseData.patientId} caseId={caseData.id} />}
 
         {/* OCCLUSOGRAM */}
         {activeTab === "occlusogram" && <OcclusogramModule />}

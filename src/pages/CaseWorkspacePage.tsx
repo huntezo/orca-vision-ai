@@ -125,21 +125,30 @@ export default function CaseWorkspacePage() {
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-sm font-semibold text-foreground">Landmark Digitization</h3>
                   <div className="flex items-center gap-1">
-                    <button className="rounded p-1.5 bg-primary/10 text-primary"><Crosshair className="h-3.5 w-3.5" /></button>
-                    <button className="rounded p-1.5 text-muted-foreground hover:bg-secondary"><Ruler className="h-3.5 w-3.5" /></button>
-                    <button className="rounded p-1.5 text-muted-foreground hover:bg-secondary"><Eye className="h-3.5 w-3.5" /></button>
+                    <button onClick={() => setShowLandmarksOverlay(!showLandmarksOverlay)} className={cn("rounded p-1.5 transition-colors", showLandmarksOverlay ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary")}><Crosshair className="h-3.5 w-3.5" /></button>
+                    <button onClick={() => setShowRulerOverlay(!showRulerOverlay)} className={cn("rounded p-1.5 transition-colors", showRulerOverlay ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary")}><Ruler className="h-3.5 w-3.5" /></button>
+                    <button onClick={() => { if (digitizationImg) toast.info("Landmark preview mode"); }} className="rounded p-1.5 text-muted-foreground hover:bg-secondary"><Eye className="h-3.5 w-3.5" /></button>
                   </div>
                 </div>
                 <div className="relative rounded-lg bg-secondary/30 border border-border overflow-hidden flex items-center justify-center" style={{ height: 500 }}>
-                  <div className="text-center p-8">
-                    <Upload className="h-10 w-10 mx-auto text-muted-foreground/30 mb-3" />
-                    <p className="text-sm font-medium text-muted-foreground mb-1">Load cephalometric image</p>
-                    <p className="text-xs text-muted-foreground mb-4">Upload a lateral cephalogram to begin landmark digitization</p>
-                    <label className="cursor-pointer rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground">
-                      Upload Image
-                      <input type="file" className="hidden" accept="image/*,.dcm" />
-                    </label>
-                  </div>
+                  {digitizationImg ? (
+                    <div className="relative w-full h-full">
+                      <img src={digitizationImg} alt="Cephalometric" className="w-full h-full object-contain" />
+                      <button onClick={() => setDigitizationImg(null)} className="absolute top-2 right-2 rounded-full bg-card/80 backdrop-blur p-1.5 text-muted-foreground hover:text-destructive transition-colors">
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="text-center p-8">
+                      <Upload className="h-10 w-10 mx-auto text-muted-foreground/30 mb-3" />
+                      <p className="text-sm font-medium text-muted-foreground mb-1">Load cephalometric image</p>
+                      <p className="text-xs text-muted-foreground mb-4">Upload a lateral cephalogram to begin landmark digitization</p>
+                      <label className="cursor-pointer rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground">
+                        Upload Image
+                        <input type="file" className="hidden" accept="image/*,.dcm" onChange={handleImageUpload(setDigitizationImg, "Cephalometric image")} />
+                      </label>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

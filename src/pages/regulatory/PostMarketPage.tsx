@@ -29,6 +29,7 @@ const driftData = [
 ];
 
 export default function PostMarketPage() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [events, setEvents] = useState<EventRow[]>([]);
   const [loading, setLoading] = useState(true);

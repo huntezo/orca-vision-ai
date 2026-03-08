@@ -12,7 +12,7 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const { patient, diagnosis, measurements, doctor_preferences, mode } = await req.json();
+    const { patient, diagnosis, measurements, doctor_preferences, mode, summary_language } = await req.json();
 
     const systemPrompt = `You are an expert orthodontic clinical decision support AI. You generate structured treatment plans for orthodontists based on cephalometric measurements, diagnosis, and clinical findings.
 

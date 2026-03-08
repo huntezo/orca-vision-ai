@@ -267,7 +267,7 @@ export default function AnalysisPage() {
                 disabled={status !== "idle" && status !== "completed" && status !== "failed"}
                 className="mt-4 w-full rounded-lg medical-gradient py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
               >
-                <Play className="h-4 w-4" /> Run AI Analysis
+                <Play className="h-4 w-4" /> {t("run_ai_analysis")}
               </button>
             </div>
           </div>

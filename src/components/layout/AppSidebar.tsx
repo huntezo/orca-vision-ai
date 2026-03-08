@@ -64,6 +64,7 @@ const adminNav: NavItem[] = [
   { title: "Analytics", href: "/admin/analytics", icon: BarChart3 },
   { title: "Edge Nodes", href: "/admin/edge-nodes", icon: Cpu },
   { title: "Simulation", href: "/admin/simulation-settings", icon: Box, feature: "simulation_3d" },
+  { title: "Treatment AI", href: "/admin/treatment-assistant", icon: Sparkles, feature: "ai_features" },
   { title: "System", href: "/admin/system", icon: Settings },
 ];
 

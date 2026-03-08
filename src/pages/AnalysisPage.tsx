@@ -343,7 +343,7 @@ export default function AnalysisPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Measurements */}
             <div className="stat-card">
-              <h3 className="text-sm font-semibold text-foreground mb-4">Cephalometric Measurements</h3>
+              <h3 className="text-sm font-semibold text-foreground mb-4">{t("ceph_measurements")}</h3>
               <div className="space-y-2">
                 {sampleResult.measurements.map((m) => (
                   <div key={m.name} className="flex items-center justify-between rounded-lg border border-border px-4 py-3">

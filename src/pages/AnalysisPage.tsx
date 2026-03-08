@@ -40,6 +40,7 @@ const sampleResult = {
 };
 
 export default function AnalysisPage() {
+  const { t } = useLanguage();
   const [status, setStatus] = useState<AnalysisStatus>("idle");
   const [analysisType, setAnalysisType] = useState("lateral_ceph");
   const [showResult, setShowResult] = useState(false);

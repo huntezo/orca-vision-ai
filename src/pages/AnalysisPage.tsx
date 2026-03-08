@@ -288,13 +288,13 @@ export default function AnalysisPage() {
             </div>
 
             <div className="mt-6 space-y-3">
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pipeline</h4>
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("pipeline")}</h4>
               {[
-                { step: "Image Upload", done: ["uploading", "queued", "processing", "completed"].includes(status) },
-                { step: "Pre-processing", done: ["queued", "processing", "completed"].includes(status) },
-                { step: "AI Inference", done: ["processing", "completed"].includes(status) },
-                { step: "Post-processing", done: status === "completed" },
-                { step: "Report Generation", done: status === "completed" },
+                { step: t("image_upload_step"), done: ["uploading", "queued", "processing", "completed"].includes(status) },
+                { step: t("pre_processing"), done: ["queued", "processing", "completed"].includes(status) },
+                { step: t("ai_inference"), done: ["processing", "completed"].includes(status) },
+                { step: t("post_processing"), done: status === "completed" },
+                { step: t("report_generation"), done: status === "completed" },
               ].map((s) => (
                 <div key={s.step} className="flex items-center gap-2">
                   <div className={cn(

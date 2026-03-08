@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
 import {
   ArrowLeft, Save, Download, ChevronRight, Box, Layers, Settings2,
-  BarChart3, Clock, FileText, Sparkles
+  BarChart3, Clock, FileText, Sparkles, Stethoscope
 } from "lucide-react";
 import { SimulationViewer3D, type StructureConfig, type SimulationParams, type Landmark3D } from "@/components/simulation/SimulationViewer3D";
 import { LayerManager } from "@/components/simulation/LayerManager";
@@ -16,6 +16,8 @@ import { MeasurementDeltaTable } from "@/components/simulation/MeasurementDeltaT
 import { ScenarioManager, type Scenario } from "@/components/simulation/ScenarioManager";
 import { TimelineSlider } from "@/components/simulation/TimelineSlider";
 import { SimulationToolbar } from "@/components/simulation/SimulationToolbar";
+import { DiagnosisSummaryPanel } from "@/components/simulation/DiagnosisSummaryPanel";
+import { DEFAULT_BASELINE } from "@/lib/ceph-simulation-engine";
 
 const DEFAULT_STRUCTURES: StructureConfig[] = [
   { id: "cranial-base", label: "Cranial Base", visible: true, opacity: 0.6, color: "#d4c4a8" },
@@ -39,7 +41,7 @@ export default function SimulationWorkspacePage() {
   const [compareMode, setCompareMode] = useState<"before" | "after" | "overlay" | "split">("after");
   const [showLandmarks, setShowLandmarks] = useState(true);
   const [darkEnv, setDarkEnv] = useState(false);
-  const [rightTab, setRightTab] = useState("controls");
+  const [rightTab, setRightTab] = useState("diagnosis");
   const [selectedLandmark, setSelectedLandmark] = useState<Landmark3D | null>(null);
   const [currentStage, setCurrentStage] = useState(0);
 
@@ -231,7 +233,10 @@ export default function SimulationWorkspacePage() {
         {/* Right Panel */}
         <div className="w-[340px] border-l border-border bg-card shrink-0 flex flex-col overflow-hidden">
           <Tabs value={rightTab} onValueChange={setRightTab} className="flex flex-col flex-1 overflow-hidden">
-            <TabsList className="w-full shrink-0 h-9 rounded-none border-b border-border grid grid-cols-4 bg-transparent">
+            <TabsList className="w-full shrink-0 h-9 rounded-none border-b border-border grid grid-cols-5 bg-transparent">
+              <TabsTrigger value="diagnosis" className="text-[10px] gap-1 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary">
+                <Stethoscope className="h-3 w-3" /> Dx
+              </TabsTrigger>
               <TabsTrigger value="controls" className="text-[10px] gap-1 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary">
                 <Settings2 className="h-3 w-3" /> Controls
               </TabsTrigger>
@@ -248,6 +253,17 @@ export default function SimulationWorkspacePage() {
 
             <ScrollArea className="flex-1">
               <div className="p-3">
+                <TabsContent value="diagnosis" className="mt-0">
+                  <DiagnosisSummaryPanel
+                    baseline={DEFAULT_BASELINE}
+                    onApplySuggestions={(suggested) => {
+                      setParams(suggested);
+                      setRightTab("controls");
+                      toast({ title: "Treatment plan applied", description: "Review and fine-tune the simulation controls" });
+                    }}
+                  />
+                </TabsContent>
+
                 <TabsContent value="controls" className="mt-0">
                   <SimulationControls
                     params={params}
@@ -268,7 +284,7 @@ export default function SimulationWorkspacePage() {
                 </TabsContent>
 
                 <TabsContent value="measures" className="mt-0">
-                  <MeasurementDeltaTable params={params} />
+                  <MeasurementDeltaTable params={params} baseline={DEFAULT_BASELINE} />
                 </TabsContent>
 
                 <TabsContent value="scenarios" className="mt-0">

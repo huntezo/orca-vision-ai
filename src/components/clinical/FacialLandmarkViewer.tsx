@@ -9,7 +9,8 @@
 
 import { useState, useCallback, useRef, useMemo, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { Move, RotateCcw } from "lucide-react";
+import { Move, RotateCcw, Undo2, Redo2 } from "lucide-react";
+import { useLandmarkHistory } from "@/hooks/use-landmark-history";
 
 // ─── Landmark definitions with initial positions (% of viewBox) ───
 

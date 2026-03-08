@@ -12,7 +12,7 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const { patient, diagnosis, measurements, doctor_preferences, mode } = await req.json();
+    const { patient, diagnosis, measurements, doctor_preferences, mode, summary_language } = await req.json();
 
     const systemPrompt = `You are an expert orthodontic clinical decision support AI. You generate structured treatment plans for orthodontists based on cephalometric measurements, diagnosis, and clinical findings.
 
@@ -33,6 +33,8 @@ Given the patient data and diagnostic findings, generate multiple treatment plan
 12. Clinical explanation of why this plan is suggested
 
 Always generate at least 2-3 alternative plans including extraction and non-extraction options when applicable.
+
+${summary_language === "ar" ? `IMPORTANT: Also generate a "patient_summary_ar" field for each plan — a patient-friendly Arabic summary explaining the treatment in simple Arabic, suitable for non-medical audiences. Use proper medical Arabic terminology where needed but keep it accessible.` : ""}
 
 Respond with a JSON object following this exact schema:
 {

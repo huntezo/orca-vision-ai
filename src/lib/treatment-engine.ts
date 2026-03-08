@@ -334,7 +334,40 @@ export function generateRuleBasedPlans(input: RuleInput): TreatmentPlanningResul
 
 // ─── Patient-Friendly Summary Generator ───
 
-export function generatePatientSummary(plan: GeneratedPlan, patient: { age: number; chiefComplaint: string }): string {
+export function generatePatientSummary(plan: GeneratedPlan, patient: { age: number; chiefComplaint: string }, lang: "en" | "ar" = "en"): string {
+  if (lang === "ar") {
+    const lines = [
+      `## خطة العلاج الخاصة بك: ${plan.name}`,
+      "",
+      `### ما هي المشكلة؟`,
+      `بناءً على سجلاتك وصور الأشعة، حدد أخصائي تقويم الأسنان أن ${patient.chiefComplaint.toLowerCase()}. هذه حالة شائعة يمكن علاجها بفعالية.`,
+      "",
+      `### ماذا سنفعل؟`,
+      plan.summary,
+      "",
+      `### كم ستستغرق مدة العلاج؟`,
+      `مدة العلاج المقدرة حوالي **${plan.estimated_duration_months} شهرًا** (حوالي ${Math.round(plan.estimated_duration_months / 12 * 10) / 10} سنة).`,
+      "",
+      `### مراحل العلاج`,
+      ...plan.stages.filter(s => s.duration_months > 0).map((s, i) =>
+        `${i + 1}. **${s.title}** (~${s.duration_months} أشهر): ${s.objective}`
+      ),
+      "",
+      `### ماذا تتوقع`,
+      `- بعض الانزعاج الأولي أمر طبيعي وعادة ما يختفي خلال بضعة أيام`,
+      `- ستحتاج إلى زيارات منتظمة كل ٤-٦ أسابيع`,
+      `- نظافة الفم الجيدة ضرورية طوال فترة العلاج`,
+      plan.recommended_appliances.length > 0 ? `- ستستخدم: ${plan.recommended_appliances.map(a => a.name).join("، ")}` : "",
+      "",
+      `### التحسن المتوقع`,
+      plan.predicted_outcomes.profile_change ? `- الملف الجانبي: ${plan.predicted_outcomes.profile_change}` : "",
+      plan.predicted_outcomes.crowding_resolution ? `- الازدحام: ${plan.predicted_outcomes.crowding_resolution}` : "",
+      "",
+      `*هذا الملخص لأغراض إعلامية فقط. سيناقش أخصائي تقويم الأسنان جميع التفاصيل معك شخصيًا.*`,
+    ].filter(Boolean);
+    return lines.join("\n");
+  }
+
   const lines = [
     `## Your Treatment Plan: ${plan.name}`,
     "",

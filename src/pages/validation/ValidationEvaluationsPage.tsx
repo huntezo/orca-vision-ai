@@ -1,31 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import {
   BarChart3, TrendingUp, Target, AlertTriangle, CheckCircle, Clock,
-  Play, Eye, ArrowUpRight, ArrowDownRight, Minus, Layers, X, Download, Plus
+  Play, Eye, ArrowUpRight, ArrowDownRight, Minus, Layers, X, Download, Plus, Loader2
 } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import type { Tables, Json } from "@/integrations/supabase/types";
 
-interface EvaluationRun {
-  id: string;
-  name: string;
-  modelVersion: string;
-  dataset: string;
-  provider: string;
-  status: "completed" | "running" | "pending" | "failed";
-  metrics: { landmarkMPE?: number; measurementMAE?: number; diagnosisAccuracy?: number; f1Score?: number; withinTolerance?: number; successRate?: number; };
-  comparisonTarget?: string;
-  startedAt: string;
-  completedAt?: string;
-}
-
-const INITIAL_RUNS: EvaluationRun[] = [
-  { id: "ev-001", name: "CephNet v3.2 Benchmark", modelVersion: "v3.2.0", dataset: "Ceph Lateral Benchmark v3", provider: "ORCA Cloud", status: "completed", metrics: { landmarkMPE: 1.12, measurementMAE: 0.8, diagnosisAccuracy: 94.2, f1Score: 0.91, withinTolerance: 96.3, successRate: 99.1 }, startedAt: "2026-03-01T10:00:00Z", completedAt: "2026-03-01T10:45:00Z" },
-  { id: "ev-002", name: "CephNet v3.1 vs v3.2", modelVersion: "v3.2.0", dataset: "Ceph Lateral Benchmark v3", provider: "ORCA Cloud", status: "completed", metrics: { landmarkMPE: 1.12, measurementMAE: 0.8, diagnosisAccuracy: 94.2, f1Score: 0.91, withinTolerance: 96.3, successRate: 99.1 }, comparisonTarget: "v3.1.0", startedAt: "2026-03-02T08:00:00Z", completedAt: "2026-03-02T09:00:00Z" },
-  { id: "ev-003", name: "Panoramic Pathology Eval", modelVersion: "PanoNet v1.4", dataset: "Panoramic OPG Validation Set", provider: "Edge Node #2", status: "completed", metrics: { diagnosisAccuracy: 88.7, f1Score: 0.85, successRate: 97.5 }, startedAt: "2026-03-04T14:00:00Z", completedAt: "2026-03-04T15:30:00Z" },
-  { id: "ev-004", name: "Facial Landmark Accuracy", modelVersion: "FacialNet v2.0", dataset: "Facial Profile Analysis Set", provider: "ORCA Cloud", status: "running", metrics: {}, startedAt: "2026-03-08T06:00:00Z" },
-  { id: "ev-005", name: "CBCT Segmentation Test", modelVersion: "CBCTSeg v0.9-beta", dataset: "CBCT Axial Slice Dataset", provider: "On-Prem GPU", status: "pending", metrics: {}, startedAt: "2026-03-08T12:00:00Z" },
-];
+type EvalRow = Tables<"evaluation_runs">;
 
 const statusStyles: Record<string, { color: string; icon: typeof CheckCircle }> = {
   completed: { color: "text-success bg-success/10", icon: CheckCircle },
@@ -58,40 +42,63 @@ const confusionMatrix = [
 ];
 const classLabels = ["Class I", "Class II", "Class III"];
 
+function getMetric(metrics: Json | null, key: string): number | undefined {
+  if (!metrics || typeof metrics !== "object" || Array.isArray(metrics)) return undefined;
+  const val = (metrics as Record<string, Json | undefined>)[key];
+  return typeof val === "number" ? val : undefined;
+}
+
 export default function ValidationEvaluationsPage() {
-  const [runs, setRuns] = useState<EvaluationRun[]>(INITIAL_RUNS);
-  const [selectedRun, setSelectedRun] = useState<string | null>("ev-001");
+  const { user } = useAuth();
+  const [runs, setRuns] = useState<EvalRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedRun, setSelectedRun] = useState<string | null>(null);
   const [showNew, setShowNew] = useState(false);
   const [newName, setNewName] = useState("");
   const [newModel, setNewModel] = useState("");
   const [newDataset, setNewDataset] = useState("");
   const [newProvider, setNewProvider] = useState("ORCA Cloud");
 
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("evaluation_runs").select("*").order("created_at", { ascending: false })
+      .then(({ data, error }) => {
+        if (error) { toast.error("Failed to load evaluations"); console.error(error); }
+        else { setRuns(data || []); if (data && data.length > 0) setSelectedRun(data[0].id); }
+        setLoading(false);
+      });
+  }, [user]);
+
   const selected = runs.find(r => r.id === selectedRun);
 
-  const handleNew = () => {
-    if (!newName.trim() || !newModel.trim()) { toast.error("Please fill in name and model version"); return; }
-    const newRun: EvaluationRun = {
-      id: `ev-${String(runs.length + 1).padStart(3, "0")}`,
-      name: newName.trim(), modelVersion: newModel.trim(),
-      dataset: newDataset.trim() || "Custom Dataset", provider: newProvider,
-      status: "pending", metrics: {},
-      startedAt: new Date().toISOString(),
-    };
-    setRuns(prev => [...prev, newRun]);
+  const handleNew = async () => {
+    if (!newName.trim() || !newModel.trim() || !user) { toast.error("Please fill in name and model version"); return; }
+    const { data, error } = await supabase.from("evaluation_runs").insert({
+      name: newName.trim(),
+      model_version: newModel.trim(),
+      provider: newProvider,
+      status: "pending",
+      metrics: {},
+      user_id: user.id,
+      started_at: new Date().toISOString(),
+    }).select().single();
+    if (error) { toast.error("Failed to create evaluation"); console.error(error); return; }
+    setRuns(prev => [...prev, data]);
     setShowNew(false); setNewName(""); setNewModel(""); setNewDataset("");
-    toast.success(`Evaluation "${newRun.name}" queued`);
+    toast.success(`Evaluation "${data.name}" queued`);
   };
 
-  const handleExport = (run: EvaluationRun) => {
-    const m = run.metrics;
-    const content = `Evaluation: ${run.name}\nModel: ${run.modelVersion}\nDataset: ${run.dataset}\nProvider: ${run.provider}\nStatus: ${run.status}\n${m.landmarkMPE ? `MPE: ${m.landmarkMPE}mm\n` : ""}${m.diagnosisAccuracy ? `Accuracy: ${m.diagnosisAccuracy}%\n` : ""}${m.f1Score ? `F1: ${m.f1Score}\n` : ""}`;
+  const handleExport = (run: EvalRow) => {
+    const m = run.metrics as Record<string, any> | null;
+    const content = `Evaluation: ${run.name}\nModel: ${run.model_version}\nProvider: ${run.provider || "N/A"}\nStatus: ${run.status}\n${m?.landmarkMPE ? `MPE: ${m.landmarkMPE}mm\n` : ""}${m?.diagnosisAccuracy ? `Accuracy: ${m.diagnosisAccuracy}%\n` : ""}${m?.f1Score ? `F1: ${m.f1Score}\n` : ""}`;
     const blob = new Blob([content], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url; a.download = `${run.id}_report.txt`; a.click();
+    const a = document.createElement("a"); a.href = url; a.download = `${run.name.replace(/\s+/g, "_")}_report.txt`; a.click();
     URL.revokeObjectURL(url);
     toast.success(`Exported ${run.name}`);
   };
+
+  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
 
   return (
     <div className="space-y-6">
@@ -108,8 +115,9 @@ export default function ValidationEvaluationsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="space-y-2">
           <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">Evaluation Runs</h3>
+          {runs.length === 0 && <div className="stat-card text-center py-8"><p className="text-xs text-muted-foreground">No evaluations yet. Create one to get started.</p></div>}
           {runs.map(run => {
-            const st = statusStyles[run.status];
+            const st = statusStyles[run.status] || statusStyles.pending;
             return (
               <button key={run.id} onClick={() => setSelectedRun(run.id)}
                 className={cn("w-full text-left stat-card transition-all", selectedRun === run.id && "ring-2 ring-primary/30")}>
@@ -120,10 +128,10 @@ export default function ValidationEvaluationsPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                  <span>{run.modelVersion}</span><span>•</span><span>{run.provider}</span>
+                  <span>{run.model_version}</span><span>•</span><span>{run.provider || "N/A"}</span>
                 </div>
-                {run.comparisonTarget && (
-                  <div className="mt-1 flex items-center gap-1 text-[9px] text-primary"><Layers className="h-2.5 w-2.5" /> vs {run.comparisonTarget}</div>
+                {run.comparison_target && (
+                  <div className="mt-1 flex items-center gap-1 text-[9px] text-primary"><Layers className="h-2.5 w-2.5" /> vs {run.comparison_target}</div>
                 )}
               </button>
             );
@@ -137,29 +145,29 @@ export default function ValidationEvaluationsPage() {
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <h3 className="text-sm font-semibold text-foreground">{selected.name}</h3>
-                    <p className="text-xs text-muted-foreground">{selected.modelVersion} • {selected.dataset}</p>
+                    <p className="text-xs text-muted-foreground">{selected.model_version} • {selected.provider || "N/A"}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    {selected.comparisonTarget && (
-                      <span className="rounded-lg bg-primary/10 px-3 py-1 text-xs font-medium text-primary flex items-center gap-1"><Layers className="h-3 w-3" /> vs {selected.comparisonTarget}</span>
+                    {selected.comparison_target && (
+                      <span className="rounded-lg bg-primary/10 px-3 py-1 text-xs font-medium text-primary flex items-center gap-1"><Layers className="h-3 w-3" /> vs {selected.comparison_target}</span>
                     )}
                     <button onClick={() => handleExport(selected)} className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-secondary transition-colors" title="Export"><Download className="h-3.5 w-3.5" /></button>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                  <MetricCard label="Landmark Mean Point Error" value={selected.metrics.landmarkMPE} unit="mm" good={selected.metrics.landmarkMPE !== undefined && selected.metrics.landmarkMPE < 1.5} />
-                  <MetricCard label="Measurement MAE" value={selected.metrics.measurementMAE} unit="mm" good={selected.metrics.measurementMAE !== undefined && selected.metrics.measurementMAE < 1.0} />
-                  <MetricCard label="Diagnosis Accuracy" value={selected.metrics.diagnosisAccuracy} unit="%" good={selected.metrics.diagnosisAccuracy !== undefined && selected.metrics.diagnosisAccuracy > 90} />
-                  <MetricCard label="F1 Score" value={selected.metrics.f1Score} unit="" good={selected.metrics.f1Score !== undefined && selected.metrics.f1Score > 0.85} />
-                  <MetricCard label="Within Tolerance (2mm)" value={selected.metrics.withinTolerance} unit="%" good={selected.metrics.withinTolerance !== undefined && selected.metrics.withinTolerance > 95} />
-                  <MetricCard label="Success Detection Rate" value={selected.metrics.successRate} unit="%" good={selected.metrics.successRate !== undefined && selected.metrics.successRate > 98} />
+                  <MetricCard label="Landmark Mean Point Error" value={getMetric(selected.metrics, "landmarkMPE")} unit="mm" good={getMetric(selected.metrics, "landmarkMPE") !== undefined && getMetric(selected.metrics, "landmarkMPE")! < 1.5} />
+                  <MetricCard label="Measurement MAE" value={getMetric(selected.metrics, "measurementMAE")} unit="mm" good={getMetric(selected.metrics, "measurementMAE") !== undefined && getMetric(selected.metrics, "measurementMAE")! < 1.0} />
+                  <MetricCard label="Diagnosis Accuracy" value={getMetric(selected.metrics, "diagnosisAccuracy")} unit="%" good={getMetric(selected.metrics, "diagnosisAccuracy") !== undefined && getMetric(selected.metrics, "diagnosisAccuracy")! > 90} />
+                  <MetricCard label="F1 Score" value={getMetric(selected.metrics, "f1Score")} unit="" good={getMetric(selected.metrics, "f1Score") !== undefined && getMetric(selected.metrics, "f1Score")! > 0.85} />
+                  <MetricCard label="Within Tolerance (2mm)" value={getMetric(selected.metrics, "withinTolerance")} unit="%" good={getMetric(selected.metrics, "withinTolerance") !== undefined && getMetric(selected.metrics, "withinTolerance")! > 95} />
+                  <MetricCard label="Success Detection Rate" value={getMetric(selected.metrics, "successRate")} unit="%" good={getMetric(selected.metrics, "successRate") !== undefined && getMetric(selected.metrics, "successRate")! > 98} />
                 </div>
-                {Object.keys(selected.metrics).length === 0 && (
+                {(!selected.metrics || Object.keys(selected.metrics as object).length === 0) && (
                   <p className="text-sm text-muted-foreground text-center py-8">Metrics will appear once the evaluation completes.</p>
                 )}
               </div>
 
-              {selected.metrics.landmarkMPE !== undefined && (
+              {getMetric(selected.metrics, "landmarkMPE") !== undefined && (
                 <div className="stat-card">
                   <h4 className="text-xs font-semibold text-foreground mb-3">Landmark Error Distribution (mm)</h4>
                   <div className="space-y-2">
@@ -181,7 +189,7 @@ export default function ValidationEvaluationsPage() {
                 </div>
               )}
 
-              {selected.metrics.diagnosisAccuracy !== undefined && (
+              {getMetric(selected.metrics, "diagnosisAccuracy") !== undefined && (
                 <div className="stat-card">
                   <h4 className="text-xs font-semibold text-foreground mb-3">Diagnosis Confusion Matrix</h4>
                   <div className="overflow-x-auto">
@@ -218,7 +226,6 @@ export default function ValidationEvaluationsPage() {
             <div className="space-y-4">
               <div><label className="block text-sm font-medium text-foreground mb-1">Evaluation Name</label><input type="text" value={newName} onChange={e => setNewName(e.target.value)} placeholder="e.g. CephNet v4 Benchmark" className="w-full rounded-lg border border-input bg-background py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring" /></div>
               <div><label className="block text-sm font-medium text-foreground mb-1">Model Version</label><input type="text" value={newModel} onChange={e => setNewModel(e.target.value)} placeholder="e.g. v4.0.0" className="w-full rounded-lg border border-input bg-background py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring" /></div>
-              <div><label className="block text-sm font-medium text-foreground mb-1">Dataset</label><input type="text" value={newDataset} onChange={e => setNewDataset(e.target.value)} placeholder="e.g. Ceph Benchmark v3" className="w-full rounded-lg border border-input bg-background py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring" /></div>
               <div><label className="block text-sm font-medium text-foreground mb-1">Provider</label><select value={newProvider} onChange={e => setNewProvider(e.target.value)} className="w-full rounded-lg border border-input bg-background py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring">{["ORCA Cloud", "Edge Node #1", "Edge Node #2", "On-Prem GPU"].map(p => <option key={p}>{p}</option>)}</select></div>
             </div>
             <div className="flex justify-end gap-2 mt-5">

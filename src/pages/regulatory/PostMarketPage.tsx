@@ -1,26 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import {
   Activity, AlertTriangle, TrendingUp, TrendingDown, CheckCircle,
-  MessageSquare, Clock, BarChart3, XCircle, ArrowUpRight, ArrowDownRight, Minus, X, Eye
+  MessageSquare, Clock, BarChart3, XCircle, ArrowUpRight, ArrowDownRight, Minus, X, Eye, Plus, Loader2
 } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import type { Tables } from "@/integrations/supabase/types";
 
-interface PostMarketEvent {
-  id: string; eventType: string; modelVersion: string; description: string;
-  severity: "low" | "medium" | "high" | "critical"; source: string;
-  status: "open" | "investigating" | "resolved" | "closed"; createdAt: string; resolvedAt?: string;
-  resolution?: string;
-}
-
-const INITIAL_EVENTS: PostMarketEvent[] = [
-  { id: "pm-001", eventType: "performance_drift", modelVersion: "CephNet v3.2", description: "Landmark MPE increased from 1.12mm to 1.38mm on recent 50-case batch from Clinic #7", severity: "medium", source: "Automated monitoring", status: "investigating", createdAt: "2026-03-06" },
-  { id: "pm-002", eventType: "doctor_correction", modelVersion: "CephNet v3.2", description: "3 clinicians corrected Gonion placement on Class III cases — systematic bias suspected", severity: "medium", source: "Doctor feedback", status: "open", createdAt: "2026-03-05" },
-  { id: "pm-003", eventType: "complaint", modelVersion: "PanoNet v1.4", description: "Clinic reported false-positive caries detection on panoramic radiographs with crowns", severity: "high", source: "Support ticket #4521", status: "investigating", createdAt: "2026-03-04" },
-  { id: "pm-004", eventType: "provider_instability", modelVersion: "All", description: "Edge Node #3 intermittent timeouts during peak hours — 12 failures in 24h", severity: "medium", source: "System alerts", status: "resolved", createdAt: "2026-03-02", resolvedAt: "2026-03-03", resolution: "Increased memory allocation and enabled auto-scaling" },
-  { id: "pm-005", eventType: "version_issue", modelVersion: "FacialNet v2.0", description: "Soft tissue confidence scores inconsistent between cloud and edge deployments", severity: "low", source: "QA testing", status: "resolved", createdAt: "2026-02-28", resolvedAt: "2026-03-01", resolution: "Synchronized model weights across deployments" },
-  { id: "pm-006", eventType: "complaint", modelVersion: "CephNet v3.2", description: "User requested option to disable auto-landmark on lateral ceph — preference issue, not error", severity: "low", source: "Support ticket #4498", status: "closed", createdAt: "2026-02-25" },
-];
+type EventRow = Tables<"post_market_events">;
 
 const eventTypeLabels: Record<string, string> = {
   performance_drift: "Performance Drift", doctor_correction: "Doctor Correction",
@@ -39,31 +28,71 @@ const driftData = [
 ];
 
 export default function PostMarketPage() {
-  const [events, setEvents] = useState(INITIAL_EVENTS);
-  const [viewEvent, setViewEvent] = useState<PostMarketEvent | null>(null);
+  const { user } = useAuth();
+  const [events, setEvents] = useState<EventRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [viewEvent, setViewEvent] = useState<EventRow | null>(null);
   const [filterStatus, setFilterStatus] = useState("all");
+  const [showNew, setShowNew] = useState(false);
+  const [newType, setNewType] = useState("complaint");
+  const [newDesc, setNewDesc] = useState("");
+  const [newSeverity, setNewSeverity] = useState("medium");
+  const [newSource, setNewSource] = useState("");
+
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("post_market_events").select("*").order("created_at", { ascending: false })
+      .then(({ data, error }) => {
+        if (error) { toast.error("Failed to load events"); console.error(error); }
+        else setEvents(data || []);
+        setLoading(false);
+      });
+  }, [user]);
 
   const openCount = events.filter(e => e.status === "open" || e.status === "investigating").length;
-
   const filteredEvents = filterStatus === "all" ? events : events.filter(e => e.status === filterStatus);
 
-  const handleResolve = (ev: PostMarketEvent) => {
-    setEvents(prev => prev.map(e => e.id === ev.id ? { ...e, status: "resolved" as const, resolvedAt: new Date().toISOString().split("T")[0] } : e));
-    toast.success(`Event ${ev.id} resolved`);
+  const updateEvent = async (id: string, updates: Partial<EventRow>) => {
+    const { error } = await supabase.from("post_market_events").update(updates as any).eq("id", id);
+    if (error) { toast.error("Failed to update"); console.error(error); return; }
+    setEvents(prev => prev.map(e => e.id === id ? { ...e, ...updates } : e));
+  };
+
+  const handleResolve = async (ev: EventRow) => {
+    await updateEvent(ev.id, { status: "resolved", resolved_at: new Date().toISOString() });
+    toast.success(`Event resolved`);
     setViewEvent(null);
   };
 
-  const handleInvestigate = (ev: PostMarketEvent) => {
-    setEvents(prev => prev.map(e => e.id === ev.id ? { ...e, status: "investigating" as const } : e));
-    toast.info(`Event ${ev.id} moved to investigating`);
+  const handleInvestigate = async (ev: EventRow) => {
+    await updateEvent(ev.id, { status: "investigating" });
+    toast.info(`Event moved to investigating`);
     setViewEvent(null);
   };
 
-  const handleClose = (ev: PostMarketEvent) => {
-    setEvents(prev => prev.map(e => e.id === ev.id ? { ...e, status: "closed" as const } : e));
-    toast.success(`Event ${ev.id} closed`);
+  const handleClose = async (ev: EventRow) => {
+    await updateEvent(ev.id, { status: "closed" });
+    toast.success(`Event closed`);
     setViewEvent(null);
   };
+
+  const handleNew = async () => {
+    if (!newDesc.trim() || !user) { toast.error("Please enter a description"); return; }
+    const { data, error } = await supabase.from("post_market_events").insert({
+      event_type: newType,
+      description: newDesc.trim(),
+      severity: newSeverity,
+      source: newSource.trim() || "Manual entry",
+      status: "open",
+      user_id: user.id,
+    }).select().single();
+    if (error) { toast.error("Failed to create event"); console.error(error); return; }
+    setEvents(prev => [data, ...prev]);
+    setShowNew(false); setNewDesc(""); setNewSource("");
+    toast.success("Post-market event created");
+  };
+
+  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
 
   return (
     <div className="space-y-6">
@@ -72,14 +101,19 @@ export default function PostMarketPage() {
           <h1 className="text-xl font-bold text-foreground">Post-Market Monitoring</h1>
           <p className="text-sm text-muted-foreground mt-0.5">Real-world performance tracking, complaint management, and drift detection</p>
         </div>
-        {openCount > 0 && (
-          <span className="flex items-center gap-1 rounded-full bg-warning/10 px-3 py-1 text-xs font-semibold text-warning"><AlertTriangle className="h-3.5 w-3.5" /> {openCount} Active Events</span>
-        )}
+        <div className="flex items-center gap-3">
+          {openCount > 0 && (
+            <span className="flex items-center gap-1 rounded-full bg-warning/10 px-3 py-1 text-xs font-semibold text-warning"><AlertTriangle className="h-3.5 w-3.5" /> {openCount} Active Events</span>
+          )}
+          <button onClick={() => setShowNew(true)} className="flex items-center gap-2 rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity">
+            <Plus className="h-4 w-4" /> Report Event
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="stat-card"><div className="flex items-center justify-between mb-2"><Activity className="h-4 w-4 text-warning" /><span className="flex items-center gap-0.5 text-[9px] text-destructive"><ArrowUpRight className="h-3 w-3" /> +23%</span></div><p className="text-lg font-bold text-foreground">1.38mm</p><p className="text-[10px] text-muted-foreground">Current MPE (drift)</p></div>
-        <div className="stat-card"><div className="flex items-center justify-between mb-2"><MessageSquare className="h-4 w-4 text-muted-foreground" /><span className="flex items-center gap-0.5 text-[9px] text-destructive"><ArrowUpRight className="h-3 w-3" /> +25%</span></div><p className="text-lg font-bold text-foreground">5</p><p className="text-[10px] text-muted-foreground">Complaints this month</p></div>
+        <div className="stat-card"><div className="flex items-center justify-between mb-2"><MessageSquare className="h-4 w-4 text-muted-foreground" /><span className="flex items-center gap-0.5 text-[9px] text-destructive"><ArrowUpRight className="h-3 w-3" /> +25%</span></div><p className="text-lg font-bold text-foreground">{events.filter(e => e.event_type === "complaint").length}</p><p className="text-[10px] text-muted-foreground">Total Complaints</p></div>
         <div className="stat-card"><div className="flex items-center justify-between mb-2"><TrendingDown className="h-4 w-4 text-success" /><span className="flex items-center gap-0.5 text-[9px] text-success"><ArrowDownRight className="h-3 w-3" /> -15%</span></div><p className="text-lg font-bold text-foreground">2.1%</p><p className="text-[10px] text-muted-foreground">Failure rate (30d)</p></div>
         <div className="stat-card"><div className="flex items-center justify-between mb-2"><CheckCircle className="h-4 w-4 text-success" /><Minus className="h-3 w-3 text-muted-foreground" /></div><p className="text-lg font-bold text-foreground">97.9%</p><p className="text-[10px] text-muted-foreground">Provider uptime (30d)</p></div>
       </div>
@@ -101,7 +135,6 @@ export default function PostMarketPage() {
         <div className="mt-2 flex items-center gap-2"><div className="flex-1 h-px bg-destructive/30 relative"><span className="absolute -top-2.5 right-0 text-[8px] text-destructive">Threshold: 1.3mm</span></div></div>
       </div>
 
-      {/* Status Filter */}
       <div className="flex items-center gap-1 bg-secondary/50 rounded-lg p-0.5 w-fit">
         {["all", "open", "investigating", "resolved", "closed"].map(s => (
           <button key={s} onClick={() => setFilterStatus(s)}
@@ -122,39 +155,33 @@ export default function PostMarketPage() {
               <div className="flex items-center justify-between mb-1">
                 <div className="flex items-center gap-2">
                   <span className={cn("rounded-full px-2 py-0.5 text-[9px] font-medium", severityStyles[ev.severity])}>{ev.severity}</span>
-                  <span className="text-xs font-semibold text-foreground">{eventTypeLabels[ev.eventType]}</span>
-                  <span className="text-[10px] text-muted-foreground">• {ev.modelVersion}</span>
+                  <span className="text-xs font-semibold text-foreground">{eventTypeLabels[ev.event_type] || ev.event_type}</span>
+                  <span className="text-[10px] text-muted-foreground">• {ev.model_version || "N/A"}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={cn("rounded-full px-2 py-0.5 text-[9px] font-medium capitalize",
                     ev.status === "resolved" || ev.status === "closed" ? "text-success bg-success/10" :
                     ev.status === "investigating" ? "text-warning bg-warning/10" : "text-destructive bg-destructive/10"
                   )}>{ev.status}</span>
-                  <span className="text-[10px] text-muted-foreground">{ev.createdAt}</span>
+                  <span className="text-[10px] text-muted-foreground">{new Date(ev.created_at).toLocaleDateString()}</span>
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">{ev.description}</p>
-              <p className="text-[10px] text-muted-foreground mt-1">Source: {ev.source}</p>
+              <p className="text-[10px] text-muted-foreground mt-1">Source: {ev.source || "N/A"}</p>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="stat-card border-dashed">
-        <h3 className="text-sm font-semibold text-muted-foreground mb-1">CAPA Workflow</h3>
-        <p className="text-xs text-muted-foreground">Corrective and Preventive Action tracking will be integrated here.</p>
-      </div>
-
-      {/* Event Detail Modal */}
       {viewEvent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setViewEvent(null)}>
           <div className="w-full max-w-lg rounded-xl border border-border bg-background p-6 shadow-xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-foreground">{eventTypeLabels[viewEvent.eventType]}</h2>
+              <h2 className="text-lg font-bold text-foreground">{eventTypeLabels[viewEvent.event_type] || viewEvent.event_type}</h2>
               <button onClick={() => setViewEvent(null)} className="rounded p-1 hover:bg-secondary"><X className="h-5 w-5 text-muted-foreground" /></button>
             </div>
             <div className="grid grid-cols-2 gap-3 mb-4">
-              {[{ l: "Severity", v: viewEvent.severity }, { l: "Model", v: viewEvent.modelVersion }, { l: "Status", v: viewEvent.status }, { l: "Source", v: viewEvent.source }, { l: "Created", v: viewEvent.createdAt }, { l: "Resolved", v: viewEvent.resolvedAt || "—" }].map(i => (
+              {[{ l: "Severity", v: viewEvent.severity }, { l: "Model", v: viewEvent.model_version || "N/A" }, { l: "Status", v: viewEvent.status }, { l: "Source", v: viewEvent.source || "N/A" }, { l: "Created", v: new Date(viewEvent.created_at).toLocaleDateString() }, { l: "Resolved", v: viewEvent.resolved_at ? new Date(viewEvent.resolved_at).toLocaleDateString() : "—" }].map(i => (
                 <div key={i.l} className="rounded-lg border border-border p-3"><p className="text-xs text-muted-foreground">{i.l}</p><p className="text-sm font-medium text-foreground capitalize">{i.v}</p></div>
               ))}
             </div>
@@ -171,6 +198,29 @@ export default function PostMarketPage() {
                 <button onClick={() => handleClose(viewEvent)} className="flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary"><XCircle className="h-3 w-3" /> Close</button>
               )}
               <button onClick={() => setViewEvent(null)} className="rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground">Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showNew && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setShowNew(false)}>
+          <div className="w-full max-w-md rounded-xl border border-border bg-background p-6 shadow-xl" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-foreground">Report Event</h2>
+              <button onClick={() => setShowNew(false)} className="rounded p-1 hover:bg-secondary"><X className="h-5 w-5 text-muted-foreground" /></button>
+            </div>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div><label className="block text-sm font-medium text-foreground mb-1">Event Type</label><select value={newType} onChange={e => setNewType(e.target.value)} className="w-full rounded-lg border border-input bg-background py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring">{Object.entries(eventTypeLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+                <div><label className="block text-sm font-medium text-foreground mb-1">Severity</label><select value={newSeverity} onChange={e => setNewSeverity(e.target.value)} className="w-full rounded-lg border border-input bg-background py-2.5 px-3 text-sm capitalize focus:outline-none focus:ring-2 focus:ring-ring">{["low", "medium", "high", "critical"].map(s => <option key={s} value={s}>{s}</option>)}</select></div>
+              </div>
+              <div><label className="block text-sm font-medium text-foreground mb-1">Description</label><textarea value={newDesc} onChange={e => setNewDesc(e.target.value)} placeholder="Describe the event..." className="w-full rounded-lg border border-input bg-background py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none h-20" /></div>
+              <div><label className="block text-sm font-medium text-foreground mb-1">Source</label><input type="text" value={newSource} onChange={e => setNewSource(e.target.value)} placeholder="e.g. Support ticket, Automated monitoring" className="w-full rounded-lg border border-input bg-background py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring" /></div>
+            </div>
+            <div className="flex justify-end gap-2 mt-5">
+              <button onClick={() => setShowNew(false)} className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary">Cancel</button>
+              <button onClick={handleNew} className="rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground">Submit</button>
             </div>
           </div>
         </div>

@@ -1,26 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import {
-  AlertTriangle, Plus, Shield, CheckCircle, Link2, Eye, X
+  AlertTriangle, Plus, Shield, CheckCircle, Link2, Eye, X, Loader2
 } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import type { Tables } from "@/integrations/supabase/types";
 
-interface RiskItem {
-  id: string; hazard: string; severity: "negligible" | "minor" | "serious" | "critical";
-  probability: "improbable" | "remote" | "occasional" | "probable" | "frequent";
-  mitigation: string; residualRisk: string; linkedFeature: string;
-  linkedTests: number; linkedFailures: number; status: "open" | "mitigated" | "accepted";
-}
-
-const INITIAL_RISKS: RiskItem[] = [
-  { id: "r-001", hazard: "Incorrect cephalometric landmark placement", severity: "serious", probability: "occasional", mitigation: "Confidence threshold + mandatory clinician review before finalizing", residualRisk: "Minor — rare misplacement within 2mm tolerance", linkedFeature: "AI Analysis", linkedTests: 3, linkedFailures: 2, status: "mitigated" },
-  { id: "r-002", hazard: "Incorrect angular measurement displayed", severity: "serious", probability: "remote", mitigation: "Measurement derived from validated landmarks; automated range checks flag outliers", residualRisk: "Negligible after landmark validation", linkedFeature: "Cephalometric Analysis", linkedTests: 2, linkedFailures: 1, status: "mitigated" },
-  { id: "r-003", hazard: "Failed report generation with incomplete data", severity: "minor", probability: "occasional", mitigation: "Data completeness check before report generation; error notification to user", residualRisk: "Negligible — user cannot generate incomplete report", linkedFeature: "Reports", linkedTests: 1, linkedFailures: 0, status: "mitigated" },
-  { id: "r-004", hazard: "Wrong diagnosis summary in AI output", severity: "critical", probability: "remote", mitigation: "Diagnosis is advisory only; labeled 'Clinical Decision Support' with disclaimer; requires clinician sign-off", residualRisk: "Minor — clearly labeled as non-diagnostic", linkedFeature: "AI Analysis", linkedTests: 4, linkedFailures: 1, status: "mitigated" },
-  { id: "r-005", hazard: "Provider routing failure causing no AI response", severity: "minor", probability: "remote", mitigation: "Provider health checks + automatic fallback routing + timeout alerts", residualRisk: "Negligible with fallback active", linkedFeature: "AI Providers", linkedTests: 2, linkedFailures: 1, status: "mitigated" },
-  { id: "r-006", hazard: "Unreviewed AI output shown as final clinical result", severity: "critical", probability: "improbable", mitigation: "All AI outputs marked 'Pending Review'; require explicit clinician approval before status changes to 'Finalized'", residualRisk: "Negligible — architectural control", linkedFeature: "Case Workspace", linkedTests: 1, linkedFailures: 0, status: "mitigated" },
-  { id: "r-007", hazard: "CBCT segmentation error in implant planning zone", severity: "critical", probability: "occasional", mitigation: "Under development — validation dataset required before feature release", residualRisk: "Not yet assessed", linkedFeature: "3D Visualization", linkedTests: 0, linkedFailures: 0, status: "open" },
-];
+type RiskRow = Tables<"risk_items">;
 
 const severityLevels = ["negligible", "minor", "serious", "critical"] as const;
 const probabilityLevels = ["improbable", "remote", "occasional", "probable", "frequent"] as const;
@@ -41,8 +29,10 @@ const riskColor = (score: number) => {
 };
 
 export default function RegulatoryRiskPage() {
-  const [risks, setRisks] = useState(INITIAL_RISKS);
-  const [viewRisk, setViewRisk] = useState<RiskItem | null>(null);
+  const { user } = useAuth();
+  const [risks, setRisks] = useState<RiskRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [viewRisk, setViewRisk] = useState<RiskRow | null>(null);
   const [showNew, setShowNew] = useState(false);
   const [newHazard, setNewHazard] = useState("");
   const [newSeverity, setNewSeverity] = useState<typeof severityLevels[number]>("minor");
@@ -50,26 +40,47 @@ export default function RegulatoryRiskPage() {
   const [newMitigation, setNewMitigation] = useState("");
   const [newFeature, setNewFeature] = useState("AI Analysis");
 
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("risk_items").select("*").order("created_at", { ascending: false })
+      .then(({ data, error }) => {
+        if (error) { toast.error("Failed to load risks"); console.error(error); }
+        else setRisks(data || []);
+        setLoading(false);
+      });
+  }, [user]);
+
   const openCount = risks.filter(r => r.status === "open").length;
 
-  const handleNew = () => {
-    if (!newHazard.trim()) { toast.error("Please describe the hazard"); return; }
-    const item: RiskItem = {
-      id: `r-${String(risks.length + 1).padStart(3, "0")}`,
-      hazard: newHazard.trim(), severity: newSeverity, probability: newProbability,
-      mitigation: newMitigation.trim() || "To be defined", residualRisk: "Not yet assessed",
-      linkedFeature: newFeature, linkedTests: 0, linkedFailures: 0, status: "open",
-    };
-    setRisks(prev => [...prev, item]);
+  const handleNew = async () => {
+    if (!newHazard.trim() || !user) { toast.error("Please describe the hazard"); return; }
+    const { data, error } = await supabase.from("risk_items").insert({
+      hazard: newHazard.trim(),
+      severity: newSeverity,
+      probability: newProbability,
+      mitigation: newMitigation.trim() || "To be defined",
+      residual_risk: "Not yet assessed",
+      linked_feature: newFeature,
+      linked_failure_ids: [],
+      linked_test_evidence: [],
+      status: "open",
+      user_id: user.id,
+    }).select().single();
+    if (error) { toast.error("Failed to create risk"); console.error(error); return; }
+    setRisks(prev => [data, ...prev]);
     setShowNew(false); setNewHazard(""); setNewMitigation("");
     toast.success("Risk item added");
   };
 
-  const handleMitigate = (risk: RiskItem) => {
-    setRisks(prev => prev.map(r => r.id === risk.id ? { ...r, status: "mitigated" as const } : r));
-    toast.success(`${risk.id} marked as mitigated`);
+  const handleMitigate = async (risk: RiskRow) => {
+    const { error } = await supabase.from("risk_items").update({ status: "mitigated" }).eq("id", risk.id);
+    if (error) { toast.error("Failed to update"); return; }
+    setRisks(prev => prev.map(r => r.id === risk.id ? { ...r, status: "mitigated" } : r));
+    toast.success(`Risk marked as mitigated`);
     setViewRisk(null);
   };
+
+  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
 
   return (
     <div className="space-y-6">
@@ -125,8 +136,9 @@ export default function RegulatoryRiskPage() {
       {/* Risk Register */}
       <div className="space-y-3">
         <h3 className="text-sm font-semibold text-foreground">Risk Register</h3>
+        {risks.length === 0 && <div className="stat-card text-center py-12"><p className="text-sm text-muted-foreground">No risk items yet.</p></div>}
         {risks.map(risk => {
-          const score = riskScore[risk.severity][risk.probability];
+          const score = riskScore[risk.severity]?.[risk.probability] || 1;
           return (
             <div key={risk.id} className={cn("stat-card hover:shadow-md transition-shadow cursor-pointer", risk.status === "open" && "border-destructive/20")}
               onClick={() => setViewRisk(risk)}>
@@ -140,14 +152,14 @@ export default function RegulatoryRiskPage() {
                     )}>{risk.status}</span>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2 text-xs">
-                    <div><p className="text-[10px] font-semibold text-muted-foreground">Mitigation</p><p className="text-foreground">{risk.mitigation}</p></div>
-                    <div><p className="text-[10px] font-semibold text-muted-foreground">Residual Risk</p><p className="text-foreground">{risk.residualRisk}</p></div>
+                    <div><p className="text-[10px] font-semibold text-muted-foreground">Mitigation</p><p className="text-foreground">{risk.mitigation || "N/A"}</p></div>
+                    <div><p className="text-[10px] font-semibold text-muted-foreground">Residual Risk</p><p className="text-foreground">{risk.residual_risk || "N/A"}</p></div>
                   </div>
                   <div className="flex items-center gap-3 mt-2 text-[10px] text-muted-foreground">
                     <span className="capitalize">Sev: {risk.severity} • Prob: {risk.probability}</span><span>•</span>
-                    <span className="flex items-center gap-1"><Shield className="h-3 w-3" /> {risk.linkedFeature}</span>
-                    {risk.linkedTests > 0 && <><span>•</span><span>{risk.linkedTests} test{risk.linkedTests > 1 ? "s" : ""}</span></>}
-                    {risk.linkedFailures > 0 && <><span>•</span><span className="text-warning">{risk.linkedFailures} failure{risk.linkedFailures > 1 ? "s" : ""}</span></>}
+                    <span className="flex items-center gap-1"><Shield className="h-3 w-3" /> {risk.linked_feature || "N/A"}</span>
+                    {(risk.linked_test_evidence?.length || 0) > 0 && <><span>•</span><span>{risk.linked_test_evidence?.length} test{(risk.linked_test_evidence?.length || 0) > 1 ? "s" : ""}</span></>}
+                    {(risk.linked_failure_ids?.length || 0) > 0 && <><span>•</span><span className="text-warning">{risk.linked_failure_ids?.length} failure{(risk.linked_failure_ids?.length || 0) > 1 ? "s" : ""}</span></>}
                   </div>
                 </div>
               </div>
@@ -156,7 +168,6 @@ export default function RegulatoryRiskPage() {
         })}
       </div>
 
-      {/* View Modal */}
       {viewRisk && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setViewRisk(null)}>
           <div className="w-full max-w-lg rounded-xl border border-border bg-background p-6 shadow-xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
@@ -165,12 +176,12 @@ export default function RegulatoryRiskPage() {
               <button onClick={() => setViewRisk(null)} className="rounded p-1 hover:bg-secondary"><X className="h-5 w-5 text-muted-foreground" /></button>
             </div>
             <div className="grid grid-cols-2 gap-3 mb-4">
-              {[{ l: "Severity", v: viewRisk.severity }, { l: "Probability", v: viewRisk.probability }, { l: "Risk Score", v: String(riskScore[viewRisk.severity][viewRisk.probability]) }, { l: "Status", v: viewRisk.status }, { l: "Feature", v: viewRisk.linkedFeature }, { l: "Tests", v: String(viewRisk.linkedTests) }].map(i => (
+              {[{ l: "Severity", v: viewRisk.severity }, { l: "Probability", v: viewRisk.probability }, { l: "Risk Score", v: String(riskScore[viewRisk.severity]?.[viewRisk.probability] || "N/A") }, { l: "Status", v: viewRisk.status }, { l: "Feature", v: viewRisk.linked_feature || "N/A" }, { l: "Tests", v: String(viewRisk.linked_test_evidence?.length || 0) }].map(i => (
                 <div key={i.l} className="rounded-lg border border-border p-3"><p className="text-xs text-muted-foreground">{i.l}</p><p className="text-sm font-medium text-foreground capitalize">{i.v}</p></div>
               ))}
             </div>
-            <div className="rounded-lg border border-border p-3 mb-3"><p className="text-xs text-muted-foreground">Mitigation</p><p className="text-sm text-foreground mt-1">{viewRisk.mitigation}</p></div>
-            <div className="rounded-lg border border-border p-3 mb-4"><p className="text-xs text-muted-foreground">Residual Risk</p><p className="text-sm text-foreground mt-1">{viewRisk.residualRisk}</p></div>
+            <div className="rounded-lg border border-border p-3 mb-3"><p className="text-xs text-muted-foreground">Mitigation</p><p className="text-sm text-foreground mt-1">{viewRisk.mitigation || "N/A"}</p></div>
+            <div className="rounded-lg border border-border p-3 mb-4"><p className="text-xs text-muted-foreground">Residual Risk</p><p className="text-sm text-foreground mt-1">{viewRisk.residual_risk || "N/A"}</p></div>
             <div className="flex justify-end gap-2">
               {viewRisk.status === "open" && (
                 <button onClick={() => handleMitigate(viewRisk)} className="flex items-center gap-2 rounded-lg border border-success px-4 py-2 text-sm font-medium text-success hover:bg-success/10"><CheckCircle className="h-4 w-4" /> Mark Mitigated</button>
@@ -181,7 +192,6 @@ export default function RegulatoryRiskPage() {
         </div>
       )}
 
-      {/* New Risk Modal */}
       {showNew && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setShowNew(false)}>
           <div className="w-full max-w-md rounded-xl border border-border bg-background p-6 shadow-xl" onClick={e => e.stopPropagation()}>

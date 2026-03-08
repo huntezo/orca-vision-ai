@@ -10,7 +10,8 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { ArrowRight, ArrowDown, ArrowUp, Minus, Upload, Layers, GitCompareArrows } from "lucide-react";
+import { ArrowRight, ArrowDown, ArrowUp, Minus, Upload, Layers, GitCompareArrows, FileDown } from "lucide-react";
+import { generatePrePostPDF } from "@/lib/pdf-reports";
 
 // Re-use landmark types & initial data from the main viewer
 import {
@@ -53,9 +54,12 @@ function isWithinNormal(value: number, min: number, max: number) {
 
 interface Props {
   className?: string;
+  patientName?: string;
+  patientId?: string;
+  caseId?: string;
 }
 
-export function PrePostComparison({ className }: Props) {
+export function PrePostComparison({ className, patientName = "Patient", patientId = "—", caseId }: Props) {
   const [preMeasurements, setPreMeasurements] = useState<Record<string, number>>({});
   const [postMeasurements, setPostMeasurements] = useState<Record<string, number>>({});
   const [preImageLoaded, setPreImageLoaded] = useState(false);

@@ -570,3 +570,131 @@ export function generateMoyersPDF(data: MoyersReportData) {
   addFooter(doc);
   doc.save(`Moyers_Analysis_${data.patient.id}_${new Date().toISOString().slice(0, 10)}.pdf`);
 }
+
+// ═══════════════════════════════════════════════════════════════
+// PRE / POST COMPARISON PDF
+// ═══════════════════════════════════════════════════════════════
+
+export interface PrePostDelta {
+  name: string;
+  unit: string;
+  pre?: number;
+  post?: number;
+  delta: number | null;
+  normalDisplay: string;
+  direction: "improved" | "worsened" | "unchanged" | "unknown";
+}
+
+export interface PrePostReportData {
+  patient: PatientInfo;
+  deltas: PrePostDelta[];
+  improvedCount: number;
+  worsenedCount: number;
+  unchangedCount: number;
+}
+
+export function generatePrePostPDF(data: PrePostReportData) {
+  const doc = new jsPDF("p", "mm", "a4");
+
+  let y = addHeader(doc, "Pre / Post Treatment Comparison", "Soft-tissue measurement changes and treatment outcome assessment");
+  y = addPatientInfo(doc, data.patient, y);
+
+  // ─── Summary badges ───
+  y = addSectionHeading(doc, "Treatment Outcome Summary", y);
+
+  const summaryItems = [
+    { label: "Improved", count: data.improvedCount, color: BRAND.successColor },
+    { label: "Worsened", count: data.worsenedCount, color: BRAND.dangerColor },
+    { label: "Unchanged", count: data.unchangedCount, color: BRAND.mutedColor },
+  ];
+
+  doc.setFontSize(9);
+  let sx = MARGIN + 2;
+  summaryItems.forEach(item => {
+    // Badge background
+    doc.setFillColor(...item.color);
+    doc.roundedRect(sx, y - 3, 36, 10, 2, 2, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(255, 255, 255);
+    doc.text(`${item.count} ${item.label}`, sx + 18, y + 3, { align: "center" });
+    sx += 40;
+  });
+  y += 14;
+
+  // ─── Measurement Deltas Table ───
+  y = addSectionHeading(doc, "Measurement Deltas", y);
+
+  autoTable(doc, {
+    startY: y,
+    margin: { left: MARGIN, right: MARGIN },
+    head: [["Measurement", "Pre", "Post", "Δ", "Normal", "Status"]],
+    body: data.deltas.map(d => [
+      d.name,
+      d.pre !== undefined ? `${d.pre}${d.unit}` : "—",
+      d.post !== undefined ? `${d.post}${d.unit}` : "—",
+      d.delta !== null ? `${d.delta > 0 ? "+" : ""}${d.delta}${d.unit}` : "—",
+      d.normalDisplay,
+      d.direction === "improved" ? "Better" : d.direction === "worsened" ? "Worse" : d.direction === "unchanged" ? "Same" : "—",
+    ]),
+    styles: { fontSize: 8, cellPadding: 2.5 },
+    headStyles: { fillColor: BRAND.primaryColor, textColor: [255, 255, 255], fontStyle: "bold" },
+    alternateRowStyles: { fillColor: [245, 247, 250] },
+    columnStyles: {
+      0: { cellWidth: 42, fontStyle: "bold" },
+      1: { cellWidth: 22, halign: "center" },
+      2: { cellWidth: 22, halign: "center" },
+      3: { cellWidth: 22, halign: "center", fontStyle: "bold" },
+      4: { cellWidth: 32, halign: "center", textColor: BRAND.mutedColor },
+      5: { cellWidth: 22, halign: "center" },
+    },
+    didParseCell: (hookData) => {
+      if (hookData.section === "body") {
+        // Color the delta column
+        if (hookData.column.index === 3) {
+          const row = data.deltas[hookData.row.index];
+          if (row?.direction === "improved") hookData.cell.styles.textColor = BRAND.successColor;
+          else if (row?.direction === "worsened") hookData.cell.styles.textColor = BRAND.dangerColor;
+        }
+        // Color the status column
+        if (hookData.column.index === 5) {
+          const val = String(hookData.cell.raw).toLowerCase();
+          if (val === "better") hookData.cell.styles.textColor = BRAND.successColor;
+          else if (val === "worse") hookData.cell.styles.textColor = BRAND.dangerColor;
+        }
+      }
+    },
+  });
+
+  y = (doc as any).lastAutoTable.finalY + 10;
+
+  // ─── Clinical Interpretation ───
+  if (y > 240) { doc.addPage(); y = MARGIN + 10; }
+  y = addSectionHeading(doc, "Clinical Interpretation", y);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(...BRAND.textColor);
+
+  const interpretations: string[] = [];
+  if (data.improvedCount > 0) {
+    interpretations.push(`${data.improvedCount} measurement(s) moved closer to clinical normal range, indicating positive treatment response.`);
+  }
+  if (data.worsenedCount > 0) {
+    interpretations.push(`${data.worsenedCount} measurement(s) moved further from normal range — consider reviewing treatment plan.`);
+  }
+  const significantDeltas = data.deltas.filter(d => d.delta !== null && Math.abs(d.delta) > 3);
+  if (significantDeltas.length > 0) {
+    interpretations.push(`Notable changes: ${significantDeltas.map(d => `${d.name} (Δ ${d.delta! > 0 ? "+" : ""}${d.delta}${d.unit})`).join(", ")}.`);
+  }
+  if (interpretations.length === 0) {
+    interpretations.push("No significant soft-tissue changes detected between pre- and post-treatment landmarks.");
+  }
+
+  interpretations.forEach(text => {
+    const lines = doc.splitTextToSize(`• ${text}`, CONTENT_WIDTH - 4);
+    doc.text(lines, MARGIN + 2, y);
+    y += lines.length * 4.5;
+  });
+
+  addFooter(doc);
+  doc.save(`PrePost_Comparison_${data.patient.id}_${new Date().toISOString().slice(0, 10)}.pdf`);
+}

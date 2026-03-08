@@ -406,7 +406,7 @@ export default function AnalysisPage() {
 
           {/* Doctor notes */}
           <div className="stat-card">
-            <h3 className="text-sm font-semibold text-foreground mb-3">Doctor Notes</h3>
+            <h3 className="text-sm font-semibold text-foreground mb-3">{t("doctor_notes")}</h3>
             <textarea
               value={doctorNotes}
               onChange={(e) => setDoctorNotes(e.target.value)}

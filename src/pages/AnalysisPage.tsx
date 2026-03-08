@@ -149,10 +149,10 @@ export default function AnalysisPage() {
 
   const handleSaveNotes = () => {
     if (!doctorNotes.trim()) {
-      toast.error("Notes are empty", { description: "Please write your notes before saving." });
+      toast.error(t("notes_empty"));
       return;
     }
-    toast.success("Notes saved", { description: "Your clinical notes have been recorded." });
+    toast.success(t("notes_saved"));
   };
 
   const removeFile = () => {

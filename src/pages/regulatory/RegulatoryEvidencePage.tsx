@@ -94,8 +94,8 @@ export default function RegulatoryEvidencePage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-foreground">Regulatory Evidence</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">FDA / CE evidence repository — validation reports, test data, and compliance documents</p>
+          <h1 className="text-xl font-bold text-foreground">{t("evidence_title")}</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("evidence_subtitle")}</p>
         </div>
         <div className="flex items-center gap-3">
           <span className="rounded-full bg-success/10 px-3 py-1 text-xs font-medium text-success">{approvedCount} Approved</span>

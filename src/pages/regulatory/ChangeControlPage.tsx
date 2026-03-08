@@ -92,11 +92,11 @@ export default function ChangeControlPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-foreground">Change Control</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Regulated AI release governance — version tracking, approval workflow, and rollback</p>
+          <h1 className="text-xl font-bold text-foreground">{t("change_control_title")}</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("change_control_subtitle")}</p>
         </div>
         <button onClick={() => setShowNew(true)} className="flex items-center gap-2 rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity">
-          <Plus className="h-4 w-4" /> New Release Record
+          <Plus className="h-4 w-4" /> {t("new_release_record")}
         </button>
       </div>
 

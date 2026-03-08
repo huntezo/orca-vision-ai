@@ -100,8 +100,8 @@ export default function PostMarketPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-foreground">Post-Market Monitoring</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Real-world performance tracking, complaint management, and drift detection</p>
+          <h1 className="text-xl font-bold text-foreground">{t("post_market_title")}</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("post_market_subtitle")}</p>
         </div>
         <div className="flex items-center gap-3">
           {openCount > 0 && (

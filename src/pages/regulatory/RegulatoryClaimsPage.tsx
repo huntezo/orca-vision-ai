@@ -70,8 +70,8 @@ export default function RegulatoryClaimsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-foreground">Claims Management</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Product claims, intended-use statements, and evidence linkage</p>
+          <h1 className="text-xl font-bold text-foreground">{t("claims_title")}</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("claims_subtitle")}</p>
         </div>
         <div className="flex items-center gap-3">
           {gapCount > 0 && (<span className="flex items-center gap-1 rounded-full bg-destructive/10 px-3 py-1 text-xs font-semibold text-destructive"><AlertTriangle className="h-3.5 w-3.5" /> {gapCount} unsupported</span>)}

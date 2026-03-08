@@ -362,7 +362,7 @@ export default function AnalysisPage() {
 
             {/* Landmarks */}
             <div className="stat-card">
-              <h3 className="text-sm font-semibold text-foreground mb-4">Detected Landmarks</h3>
+              <h3 className="text-sm font-semibold text-foreground mb-4">{t("detected_landmarks")}</h3>
               <div className="space-y-2">
                 {sampleResult.landmarks.map((l) => (
                   <div key={l.name} className="flex items-center justify-between rounded-lg border border-border px-4 py-2.5">

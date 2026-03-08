@@ -29,6 +29,7 @@ const modalityOptions = Object.keys(modalityLabels);
 const annotationOptions = ["landmarks", "classification", "segmentation", "measurements"];
 
 export default function ValidationDatasetsPage() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [datasets, setDatasets] = useState<DatasetRow[]>([]);
   const [loading, setLoading] = useState(true);

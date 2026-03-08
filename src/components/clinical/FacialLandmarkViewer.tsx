@@ -374,7 +374,7 @@ export function FacialLandmarkViewer({
           })()}
 
           {/* Draggable landmarks */}
-          {showLandmarks && landmarks.map(lm => {
+          {showLandmarks && displayLandmarks.map(lm => {
             const isEdited = editedIds.has(lm.id);
             const isActive = dragging === lm.id;
             const isHovered = hoveredLm === lm.id;
@@ -424,12 +424,23 @@ export function FacialLandmarkViewer({
         </svg>
       )}
 
-      {/* Editing indicator */}
+      {/* Editing indicator + Undo/Redo controls */}
       {editedIds.size > 0 && (
-        <div className="absolute top-3 left-3 flex items-center gap-2">
+        <div className="absolute top-3 left-3 flex items-center gap-1.5">
           <span className="rounded-full bg-warning/10 border border-warning/20 px-2.5 py-1 text-[10px] font-medium text-warning flex items-center gap-1.5">
             <Move className="h-3 w-3" /> {editedIds.size} landmark{editedIds.size > 1 ? "s" : ""} moved
           </span>
+          <button onClick={undo} disabled={!canUndo}
+            title="Undo (Ctrl+Z)"
+            className="rounded-full bg-card/80 backdrop-blur-sm border border-border p-1.5 text-foreground hover:bg-secondary disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+            <Undo2 className="h-3 w-3" />
+          </button>
+          <button onClick={redo} disabled={!canRedo}
+            title="Redo (Ctrl+Shift+Z)"
+            className="rounded-full bg-card/80 backdrop-blur-sm border border-border p-1.5 text-foreground hover:bg-secondary disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+            <Redo2 className="h-3 w-3" />
+          </button>
+          <span className="text-[9px] text-muted-foreground tabular-nums">{stepLabel}</span>
           <button onClick={resetLandmarks}
             className="rounded-full bg-card/80 backdrop-blur-sm border border-border px-2 py-1 text-[10px] font-medium text-foreground hover:bg-secondary transition-colors flex items-center gap-1">
             <RotateCcw className="h-2.5 w-2.5" /> Reset

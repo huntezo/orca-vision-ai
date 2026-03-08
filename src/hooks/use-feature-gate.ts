@@ -77,6 +77,7 @@ export function useFeatureGate(): TenantFeatures {
   return {
     features: data?.features ?? allEnabled,
     tenantName: data?.tenantName ?? null,
+    tenantId: data?.tenantId ?? null,
     planName: data?.planName ?? null,
     loading: isLoading,
   };

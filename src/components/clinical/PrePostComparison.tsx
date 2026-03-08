@@ -116,6 +116,26 @@ export function PrePostComparison({ className, patientName = "Patient", patientI
 
   const improvedCount = deltas.filter(d => d.direction === "improved").length;
   const worsenedCount = deltas.filter(d => d.direction === "worsened").length;
+  const unchangedCount = deltas.filter(d => d.direction === "unchanged").length;
+  const hasData = deltas.some(d => d.delta !== null);
+
+  const handleExportPDF = useCallback(() => {
+    generatePrePostPDF({
+      patient: { name: patientName, id: patientId, caseId },
+      deltas: deltas.map(d => ({
+        name: d.name,
+        unit: d.unit,
+        pre: d.pre,
+        post: d.post,
+        delta: d.delta,
+        normalDisplay: d.normalDisplay,
+        direction: d.direction,
+      })),
+      improvedCount,
+      worsenedCount,
+      unchangedCount,
+    });
+  }, [deltas, patientName, patientId, caseId, improvedCount, worsenedCount, unchangedCount]);
 
   return (
     <div className={cn("space-y-4", className)}>

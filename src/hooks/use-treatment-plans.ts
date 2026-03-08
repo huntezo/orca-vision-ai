@@ -262,6 +262,7 @@ export function useSaveTemplate() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (template: any) => {
+      if (!user?.id) { toast.info("Demo mode — template not saved"); return; }
       const { error } = await supabase.from("treatment_templates" as any).insert({ ...template, user_id: user!.id });
       if (error) throw error;
     },

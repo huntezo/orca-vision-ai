@@ -10,7 +10,7 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { ArrowRight, ArrowDown, ArrowUp, Minus, Upload, Layers } from "lucide-react";
+import { ArrowRight, ArrowDown, ArrowUp, Minus, Upload, Layers, GitCompareArrows } from "lucide-react";
 
 // Re-use landmark types & initial data from the main viewer
 import {
@@ -18,6 +18,7 @@ import {
   INITIAL_LANDMARKS,
 } from "@/components/clinical/FacialLandmarkViewer";
 import { FacialLandmarkViewer } from "@/components/clinical/FacialLandmarkViewer";
+import { DisplacementOverlay } from "@/components/clinical/DisplacementOverlay";
 
 // ─── Measurement metadata (mirrors SoftTissueModule) ───
 

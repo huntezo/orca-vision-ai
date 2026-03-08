@@ -158,7 +158,8 @@ export function SoftTissueModule() {
       diagnosis: diagnosis.map(d => ({ finding: d.finding, severity: d.severity, details: d.details })),
     };
     generateFacialPDF(reportData);
-  }, [measurements, diagnosis]);
+    saveReport("CASE-1001", "facial", "Facial Analysis Report", { measurementCount: measurements.length, diagnosisCount: diagnosis.length });
+  }, [measurements, diagnosis, saveReport]);
 
   const filteredMeasurements = useMemo(() => {
     if (filterCategory === "all") return measurements;

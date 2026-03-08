@@ -146,7 +146,8 @@ export function OcclusogramModule() {
       upperAnalysis, lowerAnalysis, bolton,
     };
     generateOcclusogramPDF(reportData);
-  }, [upperTeeth, lowerTeeth, upperAnalysis, lowerAnalysis, bolton]);
+    saveReport("CASE-1001", "occlusogram", "Occlusogram Analysis Report", { upperAnalysis, lowerAnalysis, bolton });
+  }, [upperTeeth, lowerTeeth, upperAnalysis, lowerAnalysis, bolton, saveReport]);
 
   const currentTeeth = activeArch === "upper" ? upperTeeth : lowerTeeth;
   const currentAnalysis = activeArch === "upper" ? upperAnalysis : lowerAnalysis;

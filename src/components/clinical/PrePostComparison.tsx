@@ -121,73 +121,90 @@ export function PrePostComparison({ className }: Props) {
           <Layers className="h-4 w-4 text-primary" />
           <h3 className="text-sm font-semibold text-foreground">Pre / Post Treatment Comparison</h3>
         </div>
-        {(improvedCount > 0 || worsenedCount > 0) && (
-          <div className="flex items-center gap-3">
-            {improvedCount > 0 && (
-              <span className="flex items-center gap-1 text-[10px] font-medium text-success">
-                <ArrowUp className="h-3 w-3" /> {improvedCount} improved
-              </span>
+        <div className="flex items-center gap-3">
+          {/* Overlay toggle */}
+          <button
+            onClick={() => setOverlayMode(!overlayMode)}
+            className={cn(
+              "flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-medium border transition-colors",
+              overlayMode
+                ? "bg-primary/10 border-primary/30 text-primary"
+                : "bg-muted border-border text-muted-foreground hover:text-foreground"
             )}
-            {worsenedCount > 0 && (
-              <span className="flex items-center gap-1 text-[10px] font-medium text-destructive">
-                <ArrowDown className="h-3 w-3" /> {worsenedCount} worsened
-              </span>
-            )}
-          </div>
-        )}
+          >
+            <GitCompareArrows className="h-3 w-3" />
+            {overlayMode ? "Overlay On" : "Overlay"}
+          </button>
+          {improvedCount > 0 && (
+            <span className="flex items-center gap-1 text-[10px] font-medium text-success">
+              <ArrowUp className="h-3 w-3" /> {improvedCount} improved
+            </span>
+          )}
+          {worsenedCount > 0 && (
+            <span className="flex items-center gap-1 text-[10px] font-medium text-destructive">
+              <ArrowDown className="h-3 w-3" /> {worsenedCount} worsened
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* Side-by-side viewers */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* PRE */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-semibold text-foreground">PRE-TREATMENT</span>
+      {/* Overlay mode */}
+      {overlayMode ? (
+        <DisplacementOverlay preLandmarks={preLandmarks} postLandmarks={postLandmarks} />
+      ) : (
+        /* Side-by-side viewers */
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* PRE */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-semibold text-foreground">PRE-TREATMENT</span>
+            </div>
+            <div className="relative">
+              <FacialLandmarkViewer
+                showLandmarks={true}
+                showMeasurementLines={true}
+                brightness={100}
+                contrast={100}
+                imageLoaded={preImageLoaded}
+                onMeasurementsUpdate={handlePreUpdate}
+                onLandmarksChange={setPreLandmarks}
+              />
+              {!preImageLoaded && (
+                <div className="flex justify-center mt-2">
+                  <label className="cursor-pointer rounded-lg border border-dashed border-border px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-secondary/50 transition-colors flex items-center gap-1.5">
+                    <Upload className="h-3.5 w-3.5" /> Upload Pre-Treatment Photo
+                    <input type="file" className="hidden" accept="image/*" onChange={() => setPreImageLoaded(true)} />
+                  </label>
+                </div>
+              )}
+            </div>
           </div>
-          <div className="relative">
-            <FacialLandmarkViewer
-              showLandmarks={true}
-              showMeasurementLines={true}
-              brightness={100}
-              contrast={100}
-              imageLoaded={preImageLoaded}
-              onMeasurementsUpdate={handlePreUpdate}
-            />
-            {!preImageLoaded && (
-              <div className="flex justify-center mt-2">
-                <label className="cursor-pointer rounded-lg border border-dashed border-border px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-secondary/50 transition-colors flex items-center gap-1.5">
-                  <Upload className="h-3.5 w-3.5" /> Upload Pre-Treatment Photo
-                  <input type="file" className="hidden" accept="image/*" onChange={() => setPreImageLoaded(true)} />
-                </label>
-              </div>
-            )}
-          </div>
-        </div>
 
-        {/* POST */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold text-primary">POST-TREATMENT</span>
+          {/* POST */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold text-primary">POST-TREATMENT</span>
+            </div>
+            <div className="relative">
+              <FacialLandmarkViewer
+                showLandmarks={true}
+                showMeasurementLines={true}
+                brightness={100}
+                contrast={100}
+                imageLoaded={postImageLoaded}
+                onMeasurementsUpdate={handlePostUpdate}
+                onLandmarksChange={setPostLandmarks}
+              />
+              {!postImageLoaded && (
+                <div className="flex justify-center mt-2">
+                  <label className="cursor-pointer rounded-lg border border-dashed border-border px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-secondary/50 transition-colors flex items-center gap-1.5">
+                    <Upload className="h-3.5 w-3.5" /> Upload Post-Treatment Photo
+                    <input type="file" className="hidden" accept="image/*" onChange={() => setPostImageLoaded(true)} />
+                  </label>
+                </div>
+              )}
+            </div>
           </div>
-          <div className="relative">
-            <FacialLandmarkViewer
-              showLandmarks={true}
-              showMeasurementLines={true}
-              brightness={100}
-              contrast={100}
-              imageLoaded={postImageLoaded}
-              onMeasurementsUpdate={handlePostUpdate}
-            />
-            {!postImageLoaded && (
-              <div className="flex justify-center mt-2">
-                <label className="cursor-pointer rounded-lg border border-dashed border-border px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-secondary/50 transition-colors flex items-center gap-1.5">
-                  <Upload className="h-3.5 w-3.5" /> Upload Post-Treatment Photo
-                  <input type="file" className="hidden" accept="image/*" onChange={() => setPostImageLoaded(true)} />
-                </label>
-              </div>
-            )}
-          </div>
-        </div>
       </div>
 
       {/* Delta Table */}

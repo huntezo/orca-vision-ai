@@ -228,7 +228,7 @@ export default function AnalysisPage() {
 
             {/* Analysis type */}
             <div className="stat-card">
-              <h3 className="text-sm font-semibold text-foreground mb-4">Analysis Configuration</h3>
+              <h3 className="text-sm font-semibold text-foreground mb-4">{t("analysis_config")}</h3>
               <div className="grid grid-cols-2 gap-3">
                 {[
                   { id: "lateral_ceph", label: "Lateral Cephalometric" },

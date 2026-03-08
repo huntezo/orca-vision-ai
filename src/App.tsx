@@ -20,6 +20,8 @@ import CaseWorkspacePage from "./pages/CaseWorkspacePage";
 import { lazy, Suspense } from "react";
 const Visualization3DPage = lazy(() => import("./pages/Visualization3DPage"));
 const SimulationWorkspacePage = lazy(() => import("./pages/SimulationWorkspacePage"));
+const TreatmentAssistantPage = lazy(() => import("./pages/TreatmentAssistantPage"));
+const TreatmentAssistantAdminPage = lazy(() => import("./pages/admin/TreatmentAssistantAdminPage"));
 const SuperAdminLayout = lazy(() => import("./pages/super-admin/SuperAdminLayout"));
 const SuperAdminDashboard = lazy(() => import("./pages/super-admin/SuperAdminDashboard"));
 const TenantsPage = lazy(() => import("./pages/super-admin/TenantsPage"));
@@ -85,6 +87,10 @@ const App = () => (
               <Route path="cases/:id/timelapse" element={<CaseWorkspacePage />} />
               <Route path="cases/:id/simulation-3d" element={<Suspense fallback={<div className="p-6">Loading simulation…</div>}><GatedRoute feature="simulation_3d"><SimulationWorkspacePage /></GatedRoute></Suspense>} />
               <Route path="cases/:id/simulation-3d/scenarios" element={<Suspense fallback={<div className="p-6">Loading simulation…</div>}><GatedRoute feature="simulation_3d"><SimulationWorkspacePage /></GatedRoute></Suspense>} />
+              <Route path="cases/:id/treatment-assistant" element={<Suspense fallback={<div className="p-6">Loading treatment assistant…</div>}><GatedRoute feature="ai_features"><TreatmentAssistantPage /></GatedRoute></Suspense>} />
+              <Route path="cases/:id/treatment-assistant/scenarios" element={<Suspense fallback={<div className="p-6">Loading…</div>}><GatedRoute feature="ai_features"><TreatmentAssistantPage /></GatedRoute></Suspense>} />
+              <Route path="cases/:id/treatment-assistant/compare" element={<Suspense fallback={<div className="p-6">Loading…</div>}><GatedRoute feature="ai_features"><TreatmentAssistantPage /></GatedRoute></Suspense>} />
+              <Route path="cases/:id/treatment-assistant/report" element={<Suspense fallback={<div className="p-6">Loading…</div>}><GatedRoute feature="ai_features"><TreatmentAssistantPage /></GatedRoute></Suspense>} />
             </Route>
 
             {/* Research — Protected */}
@@ -122,6 +128,9 @@ const App = () => (
               <Route path="ai-mapping" element={<AIMappingPage />} />
               <Route path="clinic" element={<ClinicSettingsPage />} />
               <Route path="simulation-settings" element={<SimulationSettingsPage />} />
+              <Route path="treatment-assistant" element={<Suspense fallback={<div className="p-6">Loading…</div>}><TreatmentAssistantAdminPage /></Suspense>} />
+              <Route path="treatment-rules" element={<Suspense fallback={<div className="p-6">Loading…</div>}><TreatmentAssistantAdminPage /></Suspense>} />
+              <Route path="treatment-templates" element={<Suspense fallback={<div className="p-6">Loading…</div>}><TreatmentAssistantAdminPage /></Suspense>} />
             </Route>
 
             {/* Super Admin — Protected */}

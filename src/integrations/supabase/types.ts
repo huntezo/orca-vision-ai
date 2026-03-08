@@ -986,6 +986,223 @@ export type Database = {
           },
         ]
       }
+      treatment_analytics: {
+        Row: {
+          created_at: string
+          event_type: string
+          id: string
+          metadata: Json | null
+          plan_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_type: string
+          id?: string
+          metadata?: Json | null
+          plan_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_type?: string
+          id?: string
+          metadata?: Json | null
+          plan_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "treatment_analytics_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "treatment_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      treatment_plans: {
+        Row: {
+          ai_model: string | null
+          ai_model_version: string | null
+          ai_processing_time_ms: number | null
+          ai_provider: string | null
+          ai_response: Json | null
+          approved_at: string | null
+          approved_by: string | null
+          case_id: string
+          complexity: string | null
+          cons: string[] | null
+          contraindications: string[] | null
+          created_at: string
+          diagnosis_input: Json | null
+          doctor_edits: Json | null
+          doctor_notes: string | null
+          doctor_preferences: Json | null
+          estimated_duration_months: number | null
+          explanation: Json | null
+          id: string
+          is_selected: boolean | null
+          measurements_input: Json | null
+          mode: string
+          parent_plan_id: string | null
+          patient_summary: string | null
+          patient_summary_language: string | null
+          plan_name: string
+          plan_type: string
+          predicted_outcomes: Json | null
+          pros: string[] | null
+          recommended_appliances: Json | null
+          risk_flags: string[] | null
+          stages: Json | null
+          status: string
+          strategy_category: string | null
+          suitability_score: number | null
+          summary: string | null
+          updated_at: string
+          user_id: string
+          version: number | null
+          warnings: Json | null
+        }
+        Insert: {
+          ai_model?: string | null
+          ai_model_version?: string | null
+          ai_processing_time_ms?: number | null
+          ai_provider?: string | null
+          ai_response?: Json | null
+          approved_at?: string | null
+          approved_by?: string | null
+          case_id: string
+          complexity?: string | null
+          cons?: string[] | null
+          contraindications?: string[] | null
+          created_at?: string
+          diagnosis_input?: Json | null
+          doctor_edits?: Json | null
+          doctor_notes?: string | null
+          doctor_preferences?: Json | null
+          estimated_duration_months?: number | null
+          explanation?: Json | null
+          id?: string
+          is_selected?: boolean | null
+          measurements_input?: Json | null
+          mode?: string
+          parent_plan_id?: string | null
+          patient_summary?: string | null
+          patient_summary_language?: string | null
+          plan_name: string
+          plan_type?: string
+          predicted_outcomes?: Json | null
+          pros?: string[] | null
+          recommended_appliances?: Json | null
+          risk_flags?: string[] | null
+          stages?: Json | null
+          status?: string
+          strategy_category?: string | null
+          suitability_score?: number | null
+          summary?: string | null
+          updated_at?: string
+          user_id: string
+          version?: number | null
+          warnings?: Json | null
+        }
+        Update: {
+          ai_model?: string | null
+          ai_model_version?: string | null
+          ai_processing_time_ms?: number | null
+          ai_provider?: string | null
+          ai_response?: Json | null
+          approved_at?: string | null
+          approved_by?: string | null
+          case_id?: string
+          complexity?: string | null
+          cons?: string[] | null
+          contraindications?: string[] | null
+          created_at?: string
+          diagnosis_input?: Json | null
+          doctor_edits?: Json | null
+          doctor_notes?: string | null
+          doctor_preferences?: Json | null
+          estimated_duration_months?: number | null
+          explanation?: Json | null
+          id?: string
+          is_selected?: boolean | null
+          measurements_input?: Json | null
+          mode?: string
+          parent_plan_id?: string | null
+          patient_summary?: string | null
+          patient_summary_language?: string | null
+          plan_name?: string
+          plan_type?: string
+          predicted_outcomes?: Json | null
+          pros?: string[] | null
+          recommended_appliances?: Json | null
+          risk_flags?: string[] | null
+          stages?: Json | null
+          status?: string
+          strategy_category?: string | null
+          suitability_score?: number | null
+          summary?: string | null
+          updated_at?: string
+          user_id?: string
+          version?: number | null
+          warnings?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "treatment_plans_parent_plan_id_fkey"
+            columns: ["parent_plan_id"]
+            isOneToOne: false
+            referencedRelation: "treatment_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      treatment_templates: {
+        Row: {
+          case_type: string | null
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          scope: string
+          strategy_category: string | null
+          template_data: Json
+          updated_at: string
+          usage_count: number | null
+          user_id: string
+        }
+        Insert: {
+          case_type?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          scope?: string
+          strategy_category?: string | null
+          template_data?: Json
+          updated_at?: string
+          usage_count?: number | null
+          user_id: string
+        }
+        Update: {
+          case_type?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          scope?: string
+          strategy_category?: string | null
+          template_data?: Json
+          updated_at?: string
+          usage_count?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       upgrade_requests: {
         Row: {
           created_at: string

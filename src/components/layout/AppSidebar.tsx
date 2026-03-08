@@ -6,7 +6,7 @@ import {
   Activity, Database, Server, FileText,
   Stethoscope, UserCog, BarChart3, Cpu, FolderOpen, Map,
   ClipboardCheck, Target, AlertTriangle, GitBranch, Eye, FileCheck, Box,
-  Crown, Lock
+  Crown, Lock, Sparkles
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSuperAdmin } from "@/hooks/use-super-admin";
@@ -30,6 +30,7 @@ const doctorNav: NavItem[] = [
   { title: "Reports", href: "/app/reports", icon: FileText },
   { title: "3D Visualization", href: "/app/3d", icon: Cpu, feature: "simulation_3d" },
   { title: "3D Simulation", href: "/app/cases/CASE-1001/simulation-3d", icon: Box, badge: "New", feature: "simulation_3d" },
+  { title: "Treatment Assistant", href: "/app/cases/CASE-1001/treatment-assistant", icon: Sparkles, badge: "AI", feature: "ai_features" },
   { title: "Case Workspace", href: "/app/cases/CASE-1001", icon: FolderOpen },
 ];
 
@@ -63,6 +64,7 @@ const adminNav: NavItem[] = [
   { title: "Analytics", href: "/admin/analytics", icon: BarChart3 },
   { title: "Edge Nodes", href: "/admin/edge-nodes", icon: Cpu },
   { title: "Simulation", href: "/admin/simulation-settings", icon: Box, feature: "simulation_3d" },
+  { title: "Treatment AI", href: "/admin/treatment-assistant", icon: Sparkles, feature: "ai_features" },
   { title: "System", href: "/admin/system", icon: Settings },
 ];
 
@@ -72,7 +74,7 @@ export function AppSidebar() {
   const { isSuperAdmin } = useSuperAdmin();
   const { features } = useFeatureGate();
 
-  const isActive = (href: string) => location.pathname === href || (href.includes("/cases/") && location.pathname.startsWith("/app/cases/"));
+  const isActive = (href: string) => location.pathname === href || (href.includes("/cases/") && location.pathname.startsWith(href.split("/cases/")[0] + "/cases/") && href.split("/").pop() === location.pathname.split("/").pop());
 
   const renderSection = (title: string, items: NavItem[]) => (
     <div className="mb-6">

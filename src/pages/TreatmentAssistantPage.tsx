@@ -281,7 +281,7 @@ export default function TreatmentAssistantPage() {
 
   // Generate measurements and diagnosis
   const rawMeasurements = useMemo(() => generateSampleMeasurements(), []);
-  const measurements = useMemo(() => computeMeasurements(rawMeasurements), [rawMeasurements]);
+  const measurements = useMemo(() => buildMeasurementResults(rawMeasurements), [rawMeasurements]);
   const findings = useMemo(() => generateDiagnosis(measurements), [measurements]);
   const suggestions = useMemo(() => generateTreatmentSuggestions(findings), [findings]);
 

@@ -231,10 +231,10 @@ export default function AnalysisPage() {
               <h3 className="text-sm font-semibold text-foreground mb-4">{t("analysis_config")}</h3>
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { id: "lateral_ceph", label: "Lateral Cephalometric" },
-                  { id: "frontal_ceph", label: "Frontal Cephalometric" },
-                  { id: "dental_pan", label: "Dental Panoramic" },
-                  { id: "cbct", label: "CBCT Analysis" },
+                  { id: "lateral_ceph", label: t("lateral_ceph") },
+                  { id: "frontal_ceph", label: t("frontal_ceph") },
+                  { id: "dental_pan", label: t("dental_panoramic") },
+                  { id: "cbct", label: t("cbct_analysis") },
                 ].map((t) => (
                   <button
                     key={t.id}

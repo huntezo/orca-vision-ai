@@ -253,6 +253,17 @@ export default function SimulationWorkspacePage() {
 
             <ScrollArea className="flex-1">
               <div className="p-3">
+                <TabsContent value="diagnosis" className="mt-0">
+                  <DiagnosisSummaryPanel
+                    baseline={DEFAULT_BASELINE}
+                    onApplySuggestions={(suggested) => {
+                      setParams(suggested);
+                      setRightTab("controls");
+                      toast({ title: "Treatment plan applied", description: "Review and fine-tune the simulation controls" });
+                    }}
+                  />
+                </TabsContent>
+
                 <TabsContent value="controls" className="mt-0">
                   <SimulationControls
                     params={params}

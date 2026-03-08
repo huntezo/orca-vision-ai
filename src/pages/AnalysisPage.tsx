@@ -331,7 +331,7 @@ export default function AnalysisPage() {
                 <CheckCircle className="h-6 w-6 text-success" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-foreground">Analysis Complete</h2>
+                <h2 className="text-lg font-bold text-foreground">{t("analysis_complete")}</h2>
                 <p className="text-sm text-muted-foreground">
                   {sampleResult.model_name} v{sampleResult.model_version} • {sampleResult.processing_time_ms}ms •{" "}
                   <span className="text-success font-medium">{(sampleResult.confidence * 100).toFixed(0)}% confidence</span>

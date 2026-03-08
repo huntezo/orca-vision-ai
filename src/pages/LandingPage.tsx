@@ -2,8 +2,15 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   Stethoscope, ArrowRight, Shield, Zap, Brain, Globe, BarChart3,
-  CheckCircle, ChevronRight, Star, Building2, Users, ImageIcon
+  CheckCircle, ChevronRight, Star, Building2, Users, ImageIcon,
+  Crosshair, Layers, Wind, Box, Sparkles
 } from "lucide-react";
+
+import featureCephTracing from "@/assets/feature-ceph-tracing.jpg";
+import featureAnalysisWizard from "@/assets/feature-analysis-wizard.jpg";
+import featureSuperimposition from "@/assets/feature-superimposition.jpg";
+import feature3dSegmentation from "@/assets/feature-3d-segmentation.jpg";
+import featureAirwayAnalysis from "@/assets/feature-airway-analysis.jpg";
 
 const features = [
   { icon: Brain, title: "AI-Powered Analysis", desc: "Automated cephalometric landmark detection with 97%+ accuracy using state-of-the-art deep learning." },
@@ -12,6 +19,54 @@ const features = [
   { icon: Shield, title: "Enterprise Security", desc: "HIPAA-compliant, SOC 2 certified platform with end-to-end encryption and on-premise deployment options." },
   { icon: Globe, title: "Edge Inference", desc: "Deploy AI models on-premise or at the edge for ultra-low latency clinical workflows." },
   { icon: BarChart3, title: "Research Platform", desc: "Built-in dataset management, model training, and experiment tracking for continuous improvement." },
+];
+
+const advancedFeatures = [
+  {
+    icon: Crosshair,
+    title: "Automatic Ceph Landmark Tracing",
+    desc: "Save time and improve accuracy with automated landmark tracing. Our AI detects and places 100+ cephalometric landmarks in under 2 seconds with sub-millimeter precision.",
+    badge: "FDA Approved",
+    badgeColor: "bg-success/10 text-success border-success/20",
+    image: featureCephTracing,
+    highlights: ["100+ landmarks detected", "Sub-millimeter precision", "< 2 second processing", "FDA 510(k) cleared"],
+  },
+  {
+    icon: Sparkles,
+    title: "Hundreds of Analyses with Analysis Wizard",
+    desc: "Perform a wide range of orthodontic and cephalometric analyses using our intuitive wizard. From Steiner to Ricketts, Jarabak to McNamara — all in one platform.",
+    badge: "200+ Analyses",
+    badgeColor: "bg-primary/10 text-primary border-primary/20",
+    image: featureAnalysisWizard,
+    highlights: ["Steiner, Ricketts, Downs", "Jarabak, McNamara, Wits", "Custom analysis builder", "Comparative normative data"],
+  },
+  {
+    icon: Layers,
+    title: "Superimposition & AI Profile Overlay",
+    desc: "Visualize treatment progress with powerful superimposition tools. AI-generated soft tissue profile predictions help patients understand expected outcomes.",
+    badge: "AI-Powered",
+    badgeColor: "bg-chart-5/10 text-chart-5 border-chart-5/20",
+    image: featureSuperimposition,
+    highlights: ["Before/after overlay", "Soft tissue prediction", "Growth tracking", "Treatment visualization"],
+  },
+  {
+    icon: Box,
+    title: "3D Segmentation of CBCT Images",
+    desc: "Gain detailed insights with advanced 3D segmentation. Automatically isolate mandible, maxilla, teeth, and airways from CBCT volumes for precise surgical planning.",
+    badge: "3D Imaging",
+    badgeColor: "bg-warning/10 text-warning border-warning/20",
+    image: feature3dSegmentation,
+    highlights: ["Automatic bone segmentation", "Tooth isolation", "Surgical planning", "STL export for printing"],
+  },
+  {
+    icon: Wind,
+    title: "Air Volume Analysis",
+    desc: "Evaluate airway restrictions with volumetric analysis. Identify narrowing, calculate cross-sectional areas, and assess obstructive patterns for comprehensive patient assessments.",
+    badge: "Airway",
+    badgeColor: "bg-accent/10 text-accent-foreground border-accent/20",
+    image: featureAirwayAnalysis,
+    highlights: ["Volumetric measurements", "Cross-sectional analysis", "Restriction detection", "Sleep apnea screening"],
+  },
 ];
 
 const stats = [
@@ -42,8 +97,8 @@ export default function LandingPage() {
           </Link>
           <div className="hidden md:flex items-center gap-8">
             <a href="#features" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Features</a>
+            <a href="#advanced" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Advanced</a>
             <a href="#solutions" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Solutions</a>
-            <a href="#research" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Research</a>
             <a href="#pricing" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Pricing</a>
             <Link to="/login" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Sign In</Link>
             <Link to="/register" className="rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity">
@@ -129,6 +184,97 @@ export default function LandingPage() {
                 <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
               </motion.div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── Advanced Features Showcase ─── */}
+      <section id="advanced" className="py-24 bg-background">
+        <div className="container mx-auto px-4">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center mb-20"
+          >
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              <span className="text-xs font-semibold text-primary">Advanced Capabilities</span>
+            </div>
+            <h2 className="text-3xl font-bold text-foreground md:text-5xl">
+              Features That Set Us
+              <span className="text-gradient-medical"> Apart</span>
+            </h2>
+            <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
+              Industry-leading tools designed for precision diagnostics, treatment planning, and clinical excellence.
+            </p>
+          </motion.div>
+
+          <div className="space-y-24 max-w-6xl mx-auto">
+            {advancedFeatures.map((feature, i) => {
+              const isReversed = i % 2 !== 0;
+              return (
+                <motion.div
+                  key={feature.title}
+                  initial={{ opacity: 0, y: 40 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-100px" }}
+                  transition={{ duration: 0.6 }}
+                  className={`flex flex-col gap-10 items-center ${isReversed ? "lg:flex-row-reverse" : "lg:flex-row"}`}
+                >
+                  {/* Image */}
+                  <div className="flex-1 w-full">
+                    <div className="relative group">
+                      <div className="absolute -inset-1 rounded-2xl bg-gradient-to-br from-primary/20 via-transparent to-primary/10 blur-sm group-hover:blur-md transition-all duration-500 opacity-60" />
+                      <div className="relative overflow-hidden rounded-2xl border border-border shadow-elevated">
+                        <img
+                          src={feature.image}
+                          alt={feature.title}
+                          className="w-full h-auto object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+                          loading="lazy"
+                        />
+                        {/* Badge overlay */}
+                        <div className="absolute top-4 left-4">
+                          <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold backdrop-blur-md ${feature.badgeColor}`}>
+                            <feature.icon className="h-3 w-3" />
+                            {feature.badge}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Content */}
+                  <div className="flex-1 w-full">
+                    <div className="inline-flex rounded-xl bg-primary/10 p-3 mb-4">
+                      <feature.icon className="h-6 w-6 text-primary" />
+                    </div>
+                    <h3 className="text-2xl font-bold text-foreground mb-3 leading-tight md:text-3xl">
+                      {feature.title}
+                    </h3>
+                    <p className="text-base text-muted-foreground leading-relaxed mb-6">
+                      {feature.desc}
+                    </p>
+                    <div className="grid grid-cols-2 gap-3">
+                      {feature.highlights.map((h) => (
+                        <div key={h} className="flex items-center gap-2">
+                          <CheckCircle className="h-4 w-4 text-success shrink-0" />
+                          <span className="text-sm text-foreground font-medium">{h}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-8">
+                      <Link
+                        to="/register"
+                        className="inline-flex items-center gap-2 rounded-xl medical-gradient px-6 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
+                      >
+                        Try It Free <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </section>

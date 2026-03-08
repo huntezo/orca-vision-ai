@@ -215,7 +215,8 @@ export function FacialLandmarkViewer({
       value: d.compute(lmMap),
     }));
     onMeasurementsUpdate(updates);
-  }, [lmMap, editedIds, dragPos, onMeasurementsUpdate]);
+    onLandmarksChange?.(displayLandmarks);
+  }, [lmMap, editedIds, dragPos, onMeasurementsUpdate, onLandmarksChange, displayLandmarks]);
 
   const getSVGPoint = useCallback((e: React.MouseEvent | MouseEvent): { x: number; y: number } | null => {
     const svg = svgRef.current;

@@ -5,9 +5,11 @@ import {
   Settings, Shield, ChevronLeft, ChevronRight,
   Activity, Database, Server, FileText,
   Stethoscope, UserCog, BarChart3, Cpu, FolderOpen, Map,
-  ClipboardCheck, Target, AlertTriangle, GitBranch, Eye, FileCheck, Box
+  ClipboardCheck, Target, AlertTriangle, GitBranch, Eye, FileCheck, Box,
+  Crown
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSuperAdmin } from "@/hooks/use-super-admin";
 
 interface NavItem {
   title: string;

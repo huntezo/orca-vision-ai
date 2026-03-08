@@ -188,6 +188,97 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ─── Advanced Features Showcase ─── */}
+      <section id="advanced" className="py-24 bg-background">
+        <div className="container mx-auto px-4">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center mb-20"
+          >
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              <span className="text-xs font-semibold text-primary">Advanced Capabilities</span>
+            </div>
+            <h2 className="text-3xl font-bold text-foreground md:text-5xl">
+              Features That Set Us
+              <span className="text-gradient-medical"> Apart</span>
+            </h2>
+            <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
+              Industry-leading tools designed for precision diagnostics, treatment planning, and clinical excellence.
+            </p>
+          </motion.div>
+
+          <div className="space-y-24 max-w-6xl mx-auto">
+            {advancedFeatures.map((feature, i) => {
+              const isReversed = i % 2 !== 0;
+              return (
+                <motion.div
+                  key={feature.title}
+                  initial={{ opacity: 0, y: 40 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-100px" }}
+                  transition={{ duration: 0.6 }}
+                  className={`flex flex-col gap-10 items-center ${isReversed ? "lg:flex-row-reverse" : "lg:flex-row"}`}
+                >
+                  {/* Image */}
+                  <div className="flex-1 w-full">
+                    <div className="relative group">
+                      <div className="absolute -inset-1 rounded-2xl bg-gradient-to-br from-primary/20 via-transparent to-primary/10 blur-sm group-hover:blur-md transition-all duration-500 opacity-60" />
+                      <div className="relative overflow-hidden rounded-2xl border border-border shadow-elevated">
+                        <img
+                          src={feature.image}
+                          alt={feature.title}
+                          className="w-full h-auto object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+                          loading="lazy"
+                        />
+                        {/* Badge overlay */}
+                        <div className="absolute top-4 left-4">
+                          <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold backdrop-blur-md ${feature.badgeColor}`}>
+                            <feature.icon className="h-3 w-3" />
+                            {feature.badge}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Content */}
+                  <div className="flex-1 w-full">
+                    <div className="inline-flex rounded-xl bg-primary/10 p-3 mb-4">
+                      <feature.icon className="h-6 w-6 text-primary" />
+                    </div>
+                    <h3 className="text-2xl font-bold text-foreground mb-3 leading-tight md:text-3xl">
+                      {feature.title}
+                    </h3>
+                    <p className="text-base text-muted-foreground leading-relaxed mb-6">
+                      {feature.desc}
+                    </p>
+                    <div className="grid grid-cols-2 gap-3">
+                      {feature.highlights.map((h) => (
+                        <div key={h} className="flex items-center gap-2">
+                          <CheckCircle className="h-4 w-4 text-success shrink-0" />
+                          <span className="text-sm text-foreground font-medium">{h}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-8">
+                      <Link
+                        to="/register"
+                        className="inline-flex items-center gap-2 rounded-xl medical-gradient px-6 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
+                      >
+                        Try It Free <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
       {/* How it works */}
       <section id="solutions" className="py-20">
         <div className="container mx-auto px-4">

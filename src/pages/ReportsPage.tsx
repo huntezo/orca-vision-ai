@@ -1,5 +1,6 @@
 import { FileText, Download, Eye, Search, Filter, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const reports = [
   { id: "RPT-1042", patient: "Sarah Johnson", type: "Cephalometric Analysis", model: "ceph-net-v2", date: "2026-03-05", status: "final" },
@@ -10,25 +11,27 @@ const reports = [
 ];
 
 export default function ReportsPage() {
+  const { t } = useLanguage();
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Reports</h1>
-          <p className="text-sm text-muted-foreground mt-1">AI-generated clinical reports</p>
+          <h1 className="text-2xl font-bold text-foreground">{t("reports_title")}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t("reports_subtitle")}</p>
         </div>
         <button className="flex items-center gap-2 rounded-lg medical-gradient px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity">
-          <Plus className="h-4 w-4" /> Generate Report
+          <Plus className="h-4 w-4" /> {t("generate_report")}
         </button>
       </div>
 
       <div className="flex items-center gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <input type="text" placeholder="Search reports..." className="w-full rounded-lg border border-input bg-background py-2.5 pl-10 pr-4 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring" />
+          <input type="text" placeholder={t("search_reports")} className="w-full rounded-lg border border-input bg-background py-2.5 ps-10 pe-4 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring" />
         </div>
         <button className="flex items-center gap-2 rounded-lg border border-input px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary transition-colors">
-          <Filter className="h-4 w-4" /> Filter
+          <Filter className="h-4 w-4" /> {t("filter")}
         </button>
       </div>
 
@@ -36,13 +39,13 @@ export default function ReportsPage() {
         <table className="w-full">
           <thead>
             <tr className="border-b border-border bg-secondary/30">
-              <th className="px-6 py-3.5 text-left text-xs font-semibold text-muted-foreground">Report ID</th>
-              <th className="px-6 py-3.5 text-left text-xs font-semibold text-muted-foreground">Patient</th>
-              <th className="px-6 py-3.5 text-left text-xs font-semibold text-muted-foreground">Type</th>
-              <th className="px-6 py-3.5 text-left text-xs font-semibold text-muted-foreground">Model</th>
-              <th className="px-6 py-3.5 text-left text-xs font-semibold text-muted-foreground">Date</th>
-              <th className="px-6 py-3.5 text-left text-xs font-semibold text-muted-foreground">Status</th>
-              <th className="px-6 py-3.5 text-left text-xs font-semibold text-muted-foreground">Actions</th>
+              <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground">{t("report_id")}</th>
+              <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground">{t("patient")}</th>
+              <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground">{t("type")}</th>
+              <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground">{t("model")}</th>
+              <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground">{t("date")}</th>
+              <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground">{t("status")}</th>
+              <th className="px-6 py-3.5 text-start text-xs font-semibold text-muted-foreground">{t("actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -56,7 +59,7 @@ export default function ReportsPage() {
                 <td className="px-6 py-4">
                   <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize",
                     r.status === "final" ? "bg-success/10 text-success" : "bg-warning/10 text-warning"
-                  )}>{r.status}</span>
+                  )}>{t(r.status)}</span>
                 </td>
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-1">

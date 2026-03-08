@@ -353,7 +353,7 @@ export default function AnalysisPage() {
                     </div>
                     <div className="text-right">
                       <p className="text-lg font-bold text-foreground">{m.value}<span className="text-xs font-normal text-muted-foreground ml-1">{m.unit === "degrees" ? "°" : m.unit}</span></p>
-                      <span className="inline-flex rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">Normal</span>
+                      <span className="inline-flex rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">{t("normal")}</span>
                     </div>
                   </div>
                 ))}

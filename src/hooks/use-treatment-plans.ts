@@ -61,7 +61,7 @@ export function useApproveTreatmentPlan() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, caseId }: { id: string; caseId: string }) => {
-      // Deselect all other plans for this case
+      if (!user?.id) { toast.info("Demo mode — approval not saved"); return; }
       await supabase.from("treatment_plans" as any).update({ is_selected: false }).eq("case_id", caseId).eq("user_id", user!.id);
       // Approve and select
       const { error } = await supabase.from("treatment_plans" as any).update({

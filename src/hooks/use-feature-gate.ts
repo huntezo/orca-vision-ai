@@ -63,6 +63,7 @@ export function useFeatureGate(): TenantFeatures {
       return {
         features: effective as Record<FeatureKey, boolean>,
         tenantName: tenant.name,
+        tenantId: membership.tenant_id,
         planName: plan?.display_name ?? null,
       };
     },

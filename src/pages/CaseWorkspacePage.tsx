@@ -26,7 +26,7 @@ export default function CaseWorkspacePage() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<ClinicalTab>("case");
 
-  const caseData = getCaseById(id || "CASE-1001") || SAMPLE_CASES[0];
+  const caseData = getCaseById(id || "");
 
   // ─── Landmark-driven computation with recalculation ───
   const [landmarks, setLandmarks] = useState<LandmarkSet>(() => generateSampleLandmarks());
@@ -77,6 +77,19 @@ export default function CaseWorkspacePage() {
     reader.onload = (ev) => { setter(ev.target?.result as string); toast.success(`${label} loaded`, { description: file.name }); };
     reader.readAsDataURL(file);
   }, []);
+
+  if (!caseData) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[60vh] text-center">
+        <AlertTriangle className="h-12 w-12 text-warning mb-4" />
+        <h2 className="text-xl font-semibold text-foreground mb-2">Case Not Found</h2>
+        <p className="text-sm text-muted-foreground mb-4">The case "{id}" could not be found.</p>
+        <button onClick={() => navigate("/app/patients")} className="flex items-center gap-2 rounded-lg medical-gradient px-4 py-2.5 text-sm font-semibold text-primary-foreground">
+          <ArrowLeft className="h-4 w-4" /> Back to Patients
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full -m-6">

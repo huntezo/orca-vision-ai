@@ -252,7 +252,7 @@ export default function AnalysisPage() {
               </div>
 
               <div className="mt-4">
-                <label className="text-sm font-medium text-foreground">Clinical Notes (optional)</label>
+                <label className="text-sm font-medium text-foreground">{t("clinical_notes")}</label>
                 <textarea
                   value={clinicalNotes}
                   onChange={(e) => setClinicalNotes(e.target.value)}

@@ -2,6 +2,7 @@ import { useState, useCallback, useRef } from "react";
 import { Brain, Upload, Play, CheckCircle, Clock, AlertTriangle, ChevronRight, FileText, Download, X, Image as ImageIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type AnalysisStatus = "idle" | "uploading" | "queued" | "processing" | "completed" | "failed";
 

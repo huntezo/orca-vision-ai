@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Upload, Sun, Contrast, Save, RotateCcw, Download, Ruler, Crosshair, Brain, FileText, ChevronDown, ChevronUp, CheckCircle, AlertTriangle, XCircle, Edit2, Check, X } from "lucide-react";
 import { generateFacialPDF, type FacialReportData } from "@/lib/pdf-reports";
+import { useSaveFacialMeasurements, useSaveReport } from "@/hooks/use-case-persistence";
 
 // ─── Types ───
 
@@ -147,6 +148,9 @@ export function SoftTissueModule() {
   const diagnosis = useMemo(() => generateFacialDiagnosis(measurements), [measurements]);
   const problemCount = diagnosis.filter(d => d.severity !== "normal").length;
 
+  const saveFacialMeasurements = useSaveFacialMeasurements();
+  const saveReport = useSaveReport();
+
   const handleExportPDF = useCallback(() => {
     const reportData: FacialReportData = {
       patient: { name: "Sarah Johnson", id: "P-1001", age: "28y", gender: "Female", doctor: "Dr. Ahmad Hassan", caseId: "CASE-1001" },
@@ -157,7 +161,8 @@ export function SoftTissueModule() {
       diagnosis: diagnosis.map(d => ({ finding: d.finding, severity: d.severity, details: d.details })),
     };
     generateFacialPDF(reportData);
-  }, [measurements, diagnosis]);
+    saveReport("CASE-1001", "facial", "Facial Analysis Report", { measurementCount: measurements.length, diagnosisCount: diagnosis.length });
+  }, [measurements, diagnosis, saveReport]);
 
   const filteredMeasurements = useMemo(() => {
     if (filterCategory === "all") return measurements;
@@ -172,7 +177,13 @@ export function SoftTissueModule() {
   const saveEdit = (id: string) => { updateMeasurement(id, editValue); setEditingId(null); };
 
   const resetAll = () => { setMeasurements(initialMeasurements); };
-  const handleSave = () => { setSaved(true); setTimeout(() => setSaved(false), 2000); };
+
+  const handleSave = async () => {
+    await saveFacialMeasurements("CASE-1001", measurements.map(m => ({
+      name: m.name, value: m.value, unit: m.unit, category: m.category, edited: m.edited,
+    })));
+    setSaved(true); setTimeout(() => setSaved(false), 2000);
+  };
 
   const editedCount = measurements.filter(m => m.edited).length;
 

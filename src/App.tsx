@@ -3,6 +3,8 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
@@ -33,60 +35,61 @@ const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          {/* Public */}
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            {/* Public */}
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
 
-          {/* App (Dashboard Layout) */}
-          <Route path="/app" element={<DashboardLayout />}>
-            <Route index element={<DashboardPage />} />
-            <Route path="patients" element={<PatientsPage />} />
-            <Route path="appointments" element={<AppointmentsPage />} />
-            <Route path="viewer" element={<ViewerPage />} />
-            <Route path="analysis" element={<AnalysisPage />} />
-            <Route path="reports" element={<AdvancedReportsPage />} />
-            <Route path="3d" element={<Suspense fallback={<div className="p-6">Loading 3D viewer...</div>}><Visualization3DPage /></Suspense>} />
-            {/* Case Workspace */}
-            <Route path="cases/:id" element={<CaseWorkspacePage />} />
-            <Route path="cases/:id/records" element={<CaseWorkspacePage />} />
-            <Route path="cases/:id/timeline" element={<CaseWorkspacePage />} />
-            <Route path="cases/:id/occlusogram" element={<CaseWorkspacePage />} />
-            <Route path="cases/:id/soft-tissue" element={<CaseWorkspacePage />} />
-            <Route path="cases/:id/assessment" element={<CaseWorkspacePage />} />
-            <Route path="cases/:id/treatment" element={<CaseWorkspacePage />} />
-            <Route path="cases/:id/superimposition" element={<CaseWorkspacePage />} />
-            <Route path="cases/:id/timelapse" element={<CaseWorkspacePage />} />
-          </Route>
+            {/* App (Dashboard Layout) — Protected */}
+            <Route path="/app" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
+              <Route index element={<DashboardPage />} />
+              <Route path="patients" element={<PatientsPage />} />
+              <Route path="appointments" element={<AppointmentsPage />} />
+              <Route path="viewer" element={<ViewerPage />} />
+              <Route path="analysis" element={<AnalysisPage />} />
+              <Route path="reports" element={<AdvancedReportsPage />} />
+              <Route path="3d" element={<Suspense fallback={<div className="p-6">Loading 3D viewer...</div>}><Visualization3DPage /></Suspense>} />
+              <Route path="cases/:id" element={<CaseWorkspacePage />} />
+              <Route path="cases/:id/records" element={<CaseWorkspacePage />} />
+              <Route path="cases/:id/timeline" element={<CaseWorkspacePage />} />
+              <Route path="cases/:id/occlusogram" element={<CaseWorkspacePage />} />
+              <Route path="cases/:id/soft-tissue" element={<CaseWorkspacePage />} />
+              <Route path="cases/:id/assessment" element={<CaseWorkspacePage />} />
+              <Route path="cases/:id/treatment" element={<CaseWorkspacePage />} />
+              <Route path="cases/:id/superimposition" element={<CaseWorkspacePage />} />
+              <Route path="cases/:id/timelapse" element={<CaseWorkspacePage />} />
+            </Route>
 
-          {/* Research */}
-          <Route path="/research" element={<DashboardLayout />}>
-            <Route path="datasets" element={<DatasetsPage />} />
-            <Route path="training" element={<TrainingPage />} />
-            <Route path="models" element={<ModelsPage />} />
-            <Route path="experiments" element={<ExperimentsPage />} />
-          </Route>
+            {/* Research — Protected */}
+            <Route path="/research" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
+              <Route path="datasets" element={<DatasetsPage />} />
+              <Route path="training" element={<TrainingPage />} />
+              <Route path="models" element={<ModelsPage />} />
+              <Route path="experiments" element={<ExperimentsPage />} />
+            </Route>
 
-          {/* Admin */}
-          <Route path="/admin" element={<DashboardLayout />}>
-            <Route index element={<AdminPage />} />
-            <Route path="users" element={<UsersPage />} />
-            <Route path="providers" element={<AIProvidersPage />} />
-            <Route path="analytics" element={<AnalyticsPage />} />
-            <Route path="edge-nodes" element={<EdgeNodesPage />} />
-            <Route path="system" element={<SystemPage />} />
-            <Route path="ai-mapping" element={<AIMappingPage />} />
-          </Route>
+            {/* Admin — Protected */}
+            <Route path="/admin" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
+              <Route index element={<AdminPage />} />
+              <Route path="users" element={<UsersPage />} />
+              <Route path="providers" element={<AIProvidersPage />} />
+              <Route path="analytics" element={<AnalyticsPage />} />
+              <Route path="edge-nodes" element={<EdgeNodesPage />} />
+              <Route path="system" element={<SystemPage />} />
+              <Route path="ai-mapping" element={<AIMappingPage />} />
+            </Route>
 
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </AuthProvider>
   </QueryClientProvider>
 );
 

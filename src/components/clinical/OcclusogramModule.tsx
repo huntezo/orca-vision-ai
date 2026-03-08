@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Grid3X3, Eye, EyeOff, Ruler, RotateCcw, Save, Download, Upload, Brain, AlertTriangle, CheckCircle, FileText, ChevronDown, ChevronUp, Edit2 } from "lucide-react";
 import { generateOcclusogramPDF, type OcclusogramReportData } from "@/lib/pdf-reports";
+import { useSaveToothMeasurements, useSaveReport } from "@/hooks/use-case-persistence";
 
 // ─── Types ───
 
@@ -137,6 +138,9 @@ export function OcclusogramModule() {
   const lowerAnalysis = useMemo(() => computeArchAnalysis(lowerTeeth, lowerPerimeter), [lowerTeeth, lowerPerimeter]);
   const bolton = useMemo(() => computeBoltonAnalysis(upperTeeth, lowerTeeth), [upperTeeth, lowerTeeth]);
 
+  const saveToothMeasurements = useSaveToothMeasurements();
+  const saveReport = useSaveReport();
+
   const handleExportPDF = useCallback(() => {
     const reportData: OcclusogramReportData = {
       patient: { name: "Sarah Johnson", id: "P-1001", age: "28y", gender: "Female", doctor: "Dr. Ahmad Hassan", caseId: "CASE-1001" },
@@ -145,7 +149,8 @@ export function OcclusogramModule() {
       upperAnalysis, lowerAnalysis, bolton,
     };
     generateOcclusogramPDF(reportData);
-  }, [upperTeeth, lowerTeeth, upperAnalysis, lowerAnalysis, bolton]);
+    saveReport("CASE-1001", "occlusogram", "Occlusogram Analysis Report", { upperAnalysis, lowerAnalysis, bolton });
+  }, [upperTeeth, lowerTeeth, upperAnalysis, lowerAnalysis, bolton, saveReport]);
 
   const currentTeeth = activeArch === "upper" ? upperTeeth : lowerTeeth;
   const currentAnalysis = activeArch === "upper" ? upperAnalysis : lowerAnalysis;
@@ -162,7 +167,10 @@ export function OcclusogramModule() {
     setLowerPerimeter(68.0);
   };
 
-  const handleSave = () => { setSaved(true); setTimeout(() => setSaved(false), 2000); };
+  const handleSave = async () => {
+    await saveToothMeasurements("CASE-1001", upperTeeth, lowerTeeth, upperAnalysis, lowerAnalysis);
+    setSaved(true); setTimeout(() => setSaved(false), 2000);
+  };
 
   const editedCount = [...upperTeeth, ...lowerTeeth].filter(t => t.edited).length;
 

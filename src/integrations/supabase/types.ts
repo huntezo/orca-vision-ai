@@ -14,7 +14,228 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      cases: {
+        Row: {
+          age: string | null
+          case_code: string
+          chief_complaint: string | null
+          created_at: string
+          gender: string | null
+          id: string
+          patient_id: string | null
+          patient_name: string
+          status: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          age?: string | null
+          case_code: string
+          chief_complaint?: string | null
+          created_at?: string
+          gender?: string | null
+          id?: string
+          patient_id?: string | null
+          patient_name: string
+          status?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          age?: string | null
+          case_code?: string
+          chief_complaint?: string | null
+          created_at?: string
+          gender?: string | null
+          id?: string
+          patient_id?: string | null
+          patient_name?: string
+          status?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      facial_measurements: {
+        Row: {
+          case_id: string
+          category: string
+          created_at: string
+          edited: boolean
+          id: string
+          measurement_name: string
+          unit: string
+          updated_at: string
+          user_id: string
+          value: number
+        }
+        Insert: {
+          case_id: string
+          category: string
+          created_at?: string
+          edited?: boolean
+          id?: string
+          measurement_name: string
+          unit?: string
+          updated_at?: string
+          user_id: string
+          value: number
+        }
+        Update: {
+          case_id?: string
+          category?: string
+          created_at?: string
+          edited?: boolean
+          id?: string
+          measurement_name?: string
+          unit?: string
+          updated_at?: string
+          user_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "facial_measurements_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          clinic_name: string | null
+          created_at: string
+          full_name: string | null
+          id: string
+          specialty: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          clinic_name?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          specialty?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          clinic_name?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          specialty?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reports: {
+        Row: {
+          case_id: string
+          created_at: string
+          file_path: string | null
+          id: string
+          metadata: Json | null
+          report_type: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          case_id: string
+          created_at?: string
+          file_path?: string | null
+          id?: string
+          metadata?: Json | null
+          report_type: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          case_id?: string
+          created_at?: string
+          file_path?: string | null
+          id?: string
+          metadata?: Json | null
+          report_type?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tooth_measurements: {
+        Row: {
+          arch: string
+          arch_perimeter: number | null
+          case_id: string
+          classification: string | null
+          created_at: string
+          discrepancy: number | null
+          edited: boolean
+          id: string
+          irregularity_index: number | null
+          required_space: number | null
+          tooth_number: string
+          updated_at: string
+          user_id: string
+          width: number
+        }
+        Insert: {
+          arch: string
+          arch_perimeter?: number | null
+          case_id: string
+          classification?: string | null
+          created_at?: string
+          discrepancy?: number | null
+          edited?: boolean
+          id?: string
+          irregularity_index?: number | null
+          required_space?: number | null
+          tooth_number: string
+          updated_at?: string
+          user_id: string
+          width: number
+        }
+        Update: {
+          arch?: string
+          arch_perimeter?: number | null
+          case_id?: string
+          classification?: string | null
+          created_at?: string
+          discrepancy?: number | null
+          edited?: boolean
+          id?: string
+          irregularity_index?: number | null
+          required_space?: number | null
+          tooth_number?: string
+          updated_at?: string
+          user_id?: string
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tooth_measurements_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

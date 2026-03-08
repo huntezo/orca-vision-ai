@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { StatCard } from "@/components/dashboard/StatCard";
-import { Shield, Users, Brain, Server, Activity, AlertTriangle, CheckCircle, Clock, Settings, BarChart3 } from "lucide-react";
+import { Shield, Users, Brain, Server, Activity, AlertTriangle, CheckCircle, Clock, Settings, BarChart3, X, Bell, BellOff } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 
 const usageData = [
   { day: "Mon", analyses: 45 }, { day: "Tue", analyses: 62 },
@@ -16,10 +18,10 @@ const providerDistribution = [
   { name: "Edge Node", value: 10, color: "hsl(142 71% 35%)" },
 ];
 
-const systemAlerts = [
-  { type: "warning", message: "Edge Node Cairo latency increased to 520ms", time: "15m ago" },
-  { type: "info", message: "Model ceph-net-v2.1 deployed successfully", time: "1h ago" },
-  { type: "error", message: "Research model endpoint unreachable", time: "2h ago" },
+const INITIAL_ALERTS = [
+  { id: "a1", type: "warning", message: "Edge Node Cairo latency increased to 520ms", time: "15m ago", acknowledged: false },
+  { id: "a2", type: "info", message: "Model ceph-net-v2.1 deployed successfully", time: "1h ago", acknowledged: false },
+  { id: "a3", type: "error", message: "Research model endpoint unreachable", time: "2h ago", acknowledged: false },
 ];
 
 const adminLinks = [
@@ -30,6 +32,23 @@ const adminLinks = [
 ];
 
 export default function AdminPage() {
+  const [alerts, setAlerts] = useState(INITIAL_ALERTS);
+
+  const handleDismissAlert = (id: string) => {
+    setAlerts(prev => prev.filter(a => a.id !== id));
+    toast.success("Alert dismissed");
+  };
+
+  const handleAcknowledgeAlert = (id: string) => {
+    setAlerts(prev => prev.map(a => a.id === id ? { ...a, acknowledged: true } : a));
+    toast.success("Alert acknowledged");
+  };
+
+  const handleDismissAll = () => {
+    setAlerts([]);
+    toast.success("All alerts dismissed");
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -45,7 +64,7 @@ export default function AdminPage() {
         <StatCard title="System Uptime" value="99.7%" change="Last 30 days" changeType="positive" icon={Activity} />
       </div>
 
-      {/* Charts & Alerts */}
+      {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 stat-card">
           <h3 className="text-sm font-semibold text-foreground mb-4">Weekly Analysis Volume</h3>
@@ -88,19 +107,43 @@ export default function AdminPage() {
       {/* Alerts & Quick Links */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="stat-card">
-          <h3 className="text-sm font-semibold text-foreground mb-4">System Alerts</h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold text-foreground">System Alerts</h3>
+            {alerts.length > 0 && (
+              <button onClick={handleDismissAll} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+                Dismiss All
+              </button>
+            )}
+          </div>
           <div className="space-y-3">
-            {systemAlerts.map((alert, i) => (
-              <div key={i} className="flex items-start gap-3 rounded-lg border border-border p-3">
-                {alert.type === "warning" && <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" />}
-                {alert.type === "info" && <CheckCircle className="h-4 w-4 text-primary shrink-0 mt-0.5" />}
-                {alert.type === "error" && <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />}
-                <div>
-                  <p className="text-sm text-foreground">{alert.message}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{alert.time}</p>
-                </div>
+            {alerts.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
+                <BellOff className="h-8 w-8 mb-2" />
+                <p className="text-sm">No active alerts</p>
               </div>
-            ))}
+            ) : (
+              alerts.map((alert) => (
+                <div key={alert.id} className={`flex items-start gap-3 rounded-lg border border-border p-3 ${alert.acknowledged ? "opacity-60" : ""}`}>
+                  {alert.type === "warning" && <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" />}
+                  {alert.type === "info" && <CheckCircle className="h-4 w-4 text-primary shrink-0 mt-0.5" />}
+                  {alert.type === "error" && <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />}
+                  <div className="flex-1">
+                    <p className="text-sm text-foreground">{alert.message}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{alert.time}</p>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {!alert.acknowledged && (
+                      <button onClick={() => handleAcknowledgeAlert(alert.id)} className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors" title="Acknowledge">
+                        <Bell className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    <button onClick={() => handleDismissAlert(alert.id)} className="rounded p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" title="Dismiss">
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
 

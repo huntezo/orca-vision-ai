@@ -1,5 +1,6 @@
 import { Database, Upload, FlaskConical, Activity, BarChart3, Search, Tag, CheckCircle, Clock, Play, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const datasets = [
   { id: "DS-001", name: "Lateral Ceph 2025", images: 12540, labeled: 11200, version: "v3.2", status: "active" },
@@ -26,54 +27,54 @@ const statusStyles: Record<string, { bg: string; text: string }> = {
 };
 
 export default function ResearchPage() {
+  const { t } = useLanguage();
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Research Lab</h1>
-        <p className="text-sm text-muted-foreground mt-1">Dataset management, model training, and experiment tracking</p>
+        <h1 className="text-2xl font-bold text-foreground">{t("research_lab")}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{t("research_subtitle")}</p>
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div className="stat-card text-center">
           <Database className="h-5 w-5 mx-auto text-primary" />
           <p className="mt-2 text-2xl font-bold text-foreground">4</p>
-          <p className="text-xs text-muted-foreground">Datasets</p>
+          <p className="text-xs text-muted-foreground">{t("datasets")}</p>
         </div>
         <div className="stat-card text-center">
           <Tag className="h-5 w-5 mx-auto text-accent" />
           <p className="mt-2 text-2xl font-bold text-foreground">29,940</p>
-          <p className="text-xs text-muted-foreground">Total Images</p>
+          <p className="text-xs text-muted-foreground">{t("total_images")}</p>
         </div>
         <div className="stat-card text-center">
           <FlaskConical className="h-5 w-5 mx-auto text-warning" />
           <p className="mt-2 text-2xl font-bold text-foreground">42</p>
-          <p className="text-xs text-muted-foreground">Training Jobs</p>
+          <p className="text-xs text-muted-foreground">{t("training_jobs")}</p>
         </div>
         <div className="stat-card text-center">
           <Activity className="h-5 w-5 mx-auto text-success" />
           <p className="mt-2 text-2xl font-bold text-foreground">97.2%</p>
-          <p className="text-xs text-muted-foreground">Best Accuracy</p>
+          <p className="text-xs text-muted-foreground">{t("best_accuracy")}</p>
         </div>
       </div>
 
-      {/* Datasets */}
       <div className="stat-card p-0">
         <div className="flex items-center justify-between p-6 pb-4">
-          <h3 className="text-sm font-semibold text-foreground">Datasets</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("datasets")}</h3>
           <button className="flex items-center gap-2 rounded-lg medical-gradient px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 transition-opacity">
-            <Upload className="h-3 w-3" /> Upload Dataset
+            <Upload className="h-3 w-3" /> {t("upload_dataset")}
           </button>
         </div>
         <table className="w-full">
           <thead>
             <tr className="border-b border-border bg-secondary/30">
-              <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground">ID</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground">Name</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground">Images</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground">Labeled</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground">Version</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground">Status</th>
+              <th className="px-6 py-3 text-start text-xs font-semibold text-muted-foreground">{t("id")}</th>
+              <th className="px-6 py-3 text-start text-xs font-semibold text-muted-foreground">{t("name")}</th>
+              <th className="px-6 py-3 text-start text-xs font-semibold text-muted-foreground">{t("images")}</th>
+              <th className="px-6 py-3 text-start text-xs font-semibold text-muted-foreground">{t("labeled")}</th>
+              <th className="px-6 py-3 text-start text-xs font-semibold text-muted-foreground">{t("version")}</th>
+              <th className="px-6 py-3 text-start text-xs font-semibold text-muted-foreground">{t("status")}</th>
             </tr>
           </thead>
           <tbody>
@@ -84,7 +85,7 @@ export default function ResearchPage() {
                 <td className="px-6 py-3.5 text-sm text-muted-foreground">{ds.images.toLocaleString()}</td>
                 <td className="px-6 py-3.5 text-sm text-muted-foreground">
                   {ds.labeled.toLocaleString()}
-                  <span className="text-xs text-muted-foreground ml-1">({Math.round(ds.labeled / ds.images * 100)}%)</span>
+                  <span className="text-xs text-muted-foreground ms-1">({Math.round(ds.labeled / ds.images * 100)}%)</span>
                 </td>
                 <td className="px-6 py-3.5 text-sm text-muted-foreground">{ds.version}</td>
                 <td className="px-6 py-3.5">
@@ -98,24 +99,23 @@ export default function ResearchPage() {
         </table>
       </div>
 
-      {/* Training Jobs */}
       <div className="stat-card p-0">
         <div className="flex items-center justify-between p-6 pb-4">
-          <h3 className="text-sm font-semibold text-foreground">Training Jobs</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("training_jobs")}</h3>
           <button className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors">
-            <Play className="h-3 w-3" /> New Training Job
+            <Play className="h-3 w-3" /> {t("new_training_job")}
           </button>
         </div>
         <table className="w-full">
           <thead>
             <tr className="border-b border-border bg-secondary/30">
-              <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground">Job ID</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground">Model</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground">Dataset</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground">Epochs</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground">Accuracy</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground">Status</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground">Duration</th>
+              <th className="px-6 py-3 text-start text-xs font-semibold text-muted-foreground">{t("job_id")}</th>
+              <th className="px-6 py-3 text-start text-xs font-semibold text-muted-foreground">{t("model")}</th>
+              <th className="px-6 py-3 text-start text-xs font-semibold text-muted-foreground">{t("datasets")}</th>
+              <th className="px-6 py-3 text-start text-xs font-semibold text-muted-foreground">{t("epochs")}</th>
+              <th className="px-6 py-3 text-start text-xs font-semibold text-muted-foreground">{t("accuracy")}</th>
+              <th className="px-6 py-3 text-start text-xs font-semibold text-muted-foreground">{t("status")}</th>
+              <th className="px-6 py-3 text-start text-xs font-semibold text-muted-foreground">{t("duration")}</th>
             </tr>
           </thead>
           <tbody>
@@ -129,7 +129,7 @@ export default function ResearchPage() {
                 <td className="px-6 py-3.5">
                   <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium", statusStyles[job.status]?.bg, statusStyles[job.status]?.text)}>
                     {job.status === "running" && <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />}
-                    {job.status}
+                    {t(job.status)}
                   </span>
                 </td>
                 <td className="px-6 py-3.5 text-sm text-muted-foreground">{job.time}</td>

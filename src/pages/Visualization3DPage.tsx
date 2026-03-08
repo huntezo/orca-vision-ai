@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, Sphere, Text } from "@react-three/drei";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const landmarks3D = [
   { name: "Sella", position: [0, 2.5, 0] as [number, number, number] },
@@ -16,7 +17,6 @@ const landmarks3D = [
 function SkullModel() {
   return (
     <group>
-      {/* Simplified skull shape using spheres */}
       <mesh>
         <sphereGeometry args={[2, 32, 32]} />
         <meshStandardMaterial color="#e8dcc8" transparent opacity={0.3} wireframe />
@@ -25,25 +25,14 @@ function SkullModel() {
         <sphereGeometry args={[1.2, 32, 32]} />
         <meshStandardMaterial color="#e8dcc8" transparent opacity={0.15} wireframe />
       </mesh>
-
-      {/* Landmarks */}
       {landmarks3D.map((lm) => (
         <group key={lm.name} position={lm.position}>
           <Sphere args={[0.08, 16, 16]}>
             <meshStandardMaterial color="#0066CC" emissive="#0066CC" emissiveIntensity={0.5} />
           </Sphere>
-          <Text
-            position={[0.2, 0.15, 0]}
-            fontSize={0.15}
-            color="#0066CC"
-            anchorX="left"
-          >
-            {lm.name}
-          </Text>
+          <Text position={[0.2, 0.15, 0]} fontSize={0.15} color="#0066CC" anchorX="left">{lm.name}</Text>
         </group>
       ))}
-
-      {/* Connection lines between key landmarks */}
       {[
         [landmarks3D[0].position, landmarks3D[1].position],
         [landmarks3D[1].position, landmarks3D[2].position],
@@ -58,11 +47,7 @@ function SkullModel() {
         const dx = end[0] - start[0], dy = end[1] - start[1], dz = end[2] - start[2];
         const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
         return (
-          <mesh key={i} position={mid} rotation={[
-            Math.atan2(Math.sqrt(dx * dx + dz * dz), dy) - Math.PI / 2,
-            0,
-            Math.atan2(dz, dx)
-          ]}>
+          <mesh key={i} position={mid} rotation={[Math.atan2(Math.sqrt(dx * dx + dz * dz), dy) - Math.PI / 2, 0, Math.atan2(dz, dx)]}>
             <cylinderGeometry args={[0.015, 0.015, length, 8]} />
             <meshStandardMaterial color="#0066CC" transparent opacity={0.6} />
           </mesh>
@@ -73,16 +58,18 @@ function SkullModel() {
 }
 
 export default function Visualization3DPage() {
+  const { t } = useLanguage();
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">3D Visualization</h1>
-        <p className="text-sm text-muted-foreground mt-1">Interactive craniofacial landmark visualization</p>
+        <h1 className="text-2xl font-bold text-foreground">{t("visualization_3d_title")}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{t("visualization_3d_subtitle")}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         <div className="lg:col-span-3 stat-card p-0 overflow-hidden" style={{ height: 600 }}>
-          <Suspense fallback={<div className="flex items-center justify-center h-full text-muted-foreground">Loading 3D model...</div>}>
+          <Suspense fallback={<div className="flex items-center justify-center h-full text-muted-foreground">{t("loading_3d")}</div>}>
             <Canvas camera={{ position: [0, 1, 6], fov: 50 }}>
               <ambientLight intensity={0.6} />
               <directionalLight position={[5, 5, 5]} intensity={0.8} />
@@ -94,7 +81,7 @@ export default function Visualization3DPage() {
         </div>
 
         <div className="stat-card h-fit">
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Landmarks</h3>
+          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">{t("landmarks")}</h3>
           <div className="space-y-2">
             {landmarks3D.map((lm) => (
               <div key={lm.name} className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
@@ -108,9 +95,7 @@ export default function Visualization3DPage() {
               </div>
             ))}
           </div>
-          <p className="mt-4 text-xs text-muted-foreground">
-            Click and drag to rotate. Scroll to zoom. Right-click to pan.
-          </p>
+          <p className="mt-4 text-xs text-muted-foreground">{t("rotate_zoom_pan")}</p>
         </div>
       </div>
     </div>

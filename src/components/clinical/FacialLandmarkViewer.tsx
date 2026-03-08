@@ -409,6 +409,21 @@ export function FacialLandmarkViewer({
             return arcs;
           })()}
 
+          {/* Snap alignment guides */}
+          {dragging && snapGuides.map((guide, i) => (
+            <line
+              key={`snap-${i}`}
+              x1={guide.axis === "y" ? guide.from : guide.value}
+              y1={guide.axis === "x" ? guide.from : guide.value}
+              x2={guide.axis === "y" ? guide.to : guide.value}
+              y2={guide.axis === "x" ? guide.to : guide.value}
+              stroke="hsl(var(--destructive))"
+              strokeWidth="0.15"
+              strokeDasharray="0.5 0.3"
+              opacity="0.8"
+            />
+          ))}
+
           {/* Draggable landmarks */}
           {showLandmarks && displayLandmarks.map(lm => {
             const isEdited = editedIds.has(lm.id);

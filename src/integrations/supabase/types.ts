@@ -685,6 +685,207 @@ export type Database = {
           },
         ]
       }
+      subscription_plans: {
+        Row: {
+          created_at: string
+          description: string | null
+          display_name: string
+          features_enabled: Json
+          id: string
+          is_active: boolean
+          max_ai_analyses_per_month: number
+          max_cases_per_month: number
+          max_storage_mb: number
+          max_users: number
+          monthly_price_usd: number
+          name: string
+          tier: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          display_name: string
+          features_enabled?: Json
+          id?: string
+          is_active?: boolean
+          max_ai_analyses_per_month?: number
+          max_cases_per_month?: number
+          max_storage_mb?: number
+          max_users?: number
+          monthly_price_usd?: number
+          name: string
+          tier?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          display_name?: string
+          features_enabled?: Json
+          id?: string
+          is_active?: boolean
+          max_ai_analyses_per_month?: number
+          max_cases_per_month?: number
+          max_storage_mb?: number
+          max_users?: number
+          monthly_price_usd?: number
+          name?: string
+          tier?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      tenant_members: {
+        Row: {
+          created_at: string
+          id: string
+          is_owner: boolean
+          role: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_owner?: boolean
+          role?: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_owner?: boolean
+          role?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_members_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenant_usage: {
+        Row: {
+          ai_analyses_used: number
+          cases_used: number
+          created_at: string
+          id: string
+          period_end: string
+          period_start: string
+          storage_used_mb: number
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          ai_analyses_used?: number
+          cases_used?: number
+          created_at?: string
+          id?: string
+          period_end: string
+          period_start: string
+          storage_used_mb?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          ai_analyses_used?: number
+          cases_used?: number
+          created_at?: string
+          id?: string
+          period_end?: string
+          period_start?: string
+          storage_used_mb?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_usage_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenants: {
+        Row: {
+          address: string | null
+          contact_email: string | null
+          contact_phone: string | null
+          country: string | null
+          created_at: string
+          created_by: string | null
+          custom_features: Json | null
+          custom_limits: Json | null
+          id: string
+          logo_url: string | null
+          name: string
+          notes: string | null
+          plan_id: string | null
+          slug: string
+          status: string
+          subscription_end: string | null
+          subscription_start: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          country?: string | null
+          created_at?: string
+          created_by?: string | null
+          custom_features?: Json | null
+          custom_limits?: Json | null
+          id?: string
+          logo_url?: string | null
+          name: string
+          notes?: string | null
+          plan_id?: string | null
+          slug: string
+          status?: string
+          subscription_end?: string | null
+          subscription_start?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          country?: string | null
+          created_at?: string
+          created_by?: string | null
+          custom_features?: Json | null
+          custom_limits?: Json | null
+          id?: string
+          logo_url?: string | null
+          name?: string
+          notes?: string | null
+          plan_id?: string | null
+          slug?: string
+          status?: string
+          subscription_end?: string | null
+          subscription_start?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenants_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tooth_measurements: {
         Row: {
           arch: string

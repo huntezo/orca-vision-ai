@@ -135,6 +135,9 @@ export default function LandingPage() {
               <Link to="/register" className="rounded-xl medical-gradient px-8 py-3.5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity shadow-glow flex items-center gap-2">
                 Start Free Trial <ArrowRight className="h-4 w-4" />
               </Link>
+              <Link to="/demo/treatment-assistant" className="rounded-xl border border-primary/30 bg-primary/5 px-8 py-3.5 text-sm font-semibold text-primary hover:bg-primary/10 transition-colors flex items-center gap-2">
+                Try Demo <Sparkles className="h-4 w-4" />
+              </Link>
               <Link to="/app" className="rounded-xl border border-border px-8 py-3.5 text-sm font-semibold text-foreground hover:bg-secondary transition-colors flex items-center gap-2">
                 View Demo <ChevronRight className="h-4 w-4" />
               </Link>

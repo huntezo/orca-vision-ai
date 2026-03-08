@@ -94,12 +94,12 @@ export default function ValidationFailuresPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-foreground">Failure Case Review</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Triage AI failures, assign root causes, and route to retraining</p>
+          <h1 className="text-xl font-bold text-foreground">{t("failures_title")}</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("failures_subtitle")}</p>
         </div>
         <div className="flex items-center gap-3">
-          {criticalCount > 0 && (<span className="flex items-center gap-1 rounded-full bg-destructive/10 px-3 py-1 text-xs font-semibold text-destructive"><XCircle className="h-3.5 w-3.5" /> {criticalCount} Critical</span>)}
-          <span className="flex items-center gap-1 rounded-full bg-warning/10 px-3 py-1 text-xs font-medium text-warning">{openCount} Open</span>
+          {criticalCount > 0 && (<span className="flex items-center gap-1 rounded-full bg-destructive/10 px-3 py-1 text-xs font-semibold text-destructive"><XCircle className="h-3.5 w-3.5" /> {criticalCount} {t("critical")}</span>)}
+          <span className="flex items-center gap-1 rounded-full bg-warning/10 px-3 py-1 text-xs font-medium text-warning">{openCount} {t("open")}</span>
         </div>
       </div>
 

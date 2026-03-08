@@ -155,7 +155,7 @@ export default function ValidationDatasetsPage() {
 
       <div className="relative flex-1 max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search datasets..." className="w-full rounded-lg border border-input bg-background pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-ring focus:outline-none" />
+        <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t("search_validation")} className="w-full rounded-lg border border-input bg-background ps-10 pe-4 py-2 text-sm focus:ring-2 focus:ring-ring focus:outline-none" />
       </div>
 
       <div className="space-y-3">

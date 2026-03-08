@@ -104,6 +104,7 @@ const measurementStatusStyles = {
 };
 
 export default function ViewerPage() {
+  const { t } = useLanguage();
   const [tool, setTool] = useState<Tool>("select");
   const [zoom, setZoom] = useState(100);
   const [rotation, setRotation] = useState(0);

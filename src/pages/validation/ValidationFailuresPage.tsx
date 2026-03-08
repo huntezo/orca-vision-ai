@@ -167,9 +167,9 @@ export default function ValidationFailuresPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button onClick={handleAssignReviewer} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"><UserCheck className="h-3 w-3" /> Assign Reviewer</button>
-                <button onClick={handleMarkResolved} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"><CheckCircle className="h-3 w-3" /> Mark Resolved</button>
-                <button onClick={handleSendRetrain} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"><Send className="h-3 w-3" /> Send to Retrain</button>
+                <button onClick={handleAssignReviewer} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"><UserCheck className="h-3 w-3" /> {t("assign_reviewer")}</button>
+                <button onClick={handleMarkResolved} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"><CheckCircle className="h-3 w-3" /> {t("mark_resolved")}</button>
+                <button onClick={handleSendRetrain} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"><Send className="h-3 w-3" /> {t("send_to_retrain")}</button>
               </div>
             </div>
           ) : (

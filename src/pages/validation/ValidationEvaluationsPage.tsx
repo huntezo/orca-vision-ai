@@ -116,8 +116,8 @@ export default function ValidationEvaluationsPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="space-y-2">
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">Evaluation Runs</h3>
-          {runs.length === 0 && <div className="stat-card text-center py-8"><p className="text-xs text-muted-foreground">No evaluations yet. Create one to get started.</p></div>}
+          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">{t("evaluation_runs")}</h3>
+          {runs.length === 0 && <div className="stat-card text-center py-8"><p className="text-xs text-muted-foreground">{t("no_evaluations")}</p></div>}
           {runs.map(run => {
             const st = statusStyles[run.status] || statusStyles.pending;
             return (

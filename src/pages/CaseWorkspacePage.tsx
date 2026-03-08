@@ -8,6 +8,7 @@ import { CephCharts } from "@/components/clinical/CephCharts";
 import { DiagnosisPanel } from "@/components/clinical/DiagnosisPanel";
 import { TreatmentPlanEditor } from "@/components/clinical/TreatmentPlanEditor";
 import { OcclusogramModule } from "@/components/clinical/OcclusogramModule";
+import { MoyersAnalysisModule } from "@/components/clinical/MoyersAnalysisModule";
 import { SoftTissueModule } from "@/components/clinical/SoftTissueModule";
 import { SuperimpositionModule } from "@/components/clinical/SuperimpositionModule";
 import { TimelapseModule } from "@/components/clinical/TimelapseModule";
@@ -328,6 +329,9 @@ export default function CaseWorkspacePage() {
 
         {/* OCCLUSOGRAM */}
         {activeTab === "occlusogram" && <OcclusogramModule />}
+
+        {/* MOYERS */}
+        {activeTab === "moyers" && <MoyersAnalysisModule />}
 
         {/* ASSESSMENT */}
         {activeTab === "assessment" && <DiagnosisPanel findings={findings} />}

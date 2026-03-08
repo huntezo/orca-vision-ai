@@ -468,3 +468,105 @@ export function generateFacialPDF(data: FacialReportData) {
   addFooter(doc);
   doc.save(`Facial_Analysis_Report_${data.patient.id}_${new Date().toISOString().slice(0, 10)}.pdf`);
 }
+
+// ═══════════════════════════════════════════════════════════════
+// MOYERS MIXED DENTITION PDF
+// ═══════════════════════════════════════════════════════════════
+
+export interface MoyersReportData {
+  patient: PatientInfo;
+  incisorWidths: Record<string, number>;
+  incisorSum: number;
+  selectedPercentile: string;
+  upperResult: {
+    predictedWidth: number; predictedBilateral: number;
+    availableSpace: number; requiredSpace: number;
+    discrepancy: number; classification: string;
+  };
+  lowerResult: {
+    predictedWidth: number; predictedBilateral: number;
+    availableSpace: number; requiredSpace: number;
+    discrepancy: number; classification: string;
+  };
+  upperRow: { percentile: string; value: number }[];
+  lowerRow: { percentile: string; value: number }[];
+}
+
+export function generateMoyersPDF(data: MoyersReportData) {
+  const doc = new jsPDF("p", "mm", "a4");
+
+  let y = addHeader(doc, "Moyers Mixed Dentition Analysis", "Prediction of unerupted canine and premolar widths");
+  y = addPatientInfo(doc, data.patient, y);
+
+  // Incisor measurements
+  y = addSectionHeading(doc, "Mandibular Incisor Measurements", y);
+  Object.entries(data.incisorWidths).forEach(([tooth, width]) => {
+    y = addKeyValue(doc, `Tooth #${tooth}`, `${width} mm`, y);
+  });
+  y = addKeyValue(doc, "Sum of Incisors", `${data.incisorSum} mm`, y, { bold: true, valueColor: BRAND.primaryColor });
+  y = addKeyValue(doc, "Probability Level", `${data.selectedPercentile}th percentile`, y);
+  y += 4;
+
+  // Results
+  [{ label: "Upper", r: data.upperResult }, { label: "Lower", r: data.lowerResult }].forEach(({ label, r }) => {
+    y = addSectionHeading(doc, `${label} Arch Prediction`, y);
+    y = addKeyValue(doc, "Predicted C+PM Width (1 quad)", `${r.predictedWidth} mm`, y);
+    y = addKeyValue(doc, "Bilateral Prediction", `${r.predictedBilateral} mm`, y);
+    y = addKeyValue(doc, "Available Space", `${r.availableSpace} mm`, y);
+    y = addKeyValue(doc, "Discrepancy", `${r.discrepancy > 0 ? "+" : ""}${r.discrepancy} mm`, y, {
+      valueColor: r.discrepancy < -1 ? BRAND.dangerColor : BRAND.successColor, bold: true,
+    });
+    y = addKeyValue(doc, "Classification", r.classification.split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" "), y, {
+      valueColor: r.classification.includes("severe") ? BRAND.dangerColor : r.classification.includes("crowding") ? BRAND.warningColor : BRAND.successColor,
+      bold: true,
+    });
+    y += 4;
+  });
+
+  // Probability table
+  if (y > 200) { doc.addPage(); y = MARGIN + 10; }
+  y = addSectionHeading(doc, `Probability Table (Σ = ${data.incisorSum} mm)`, y);
+  autoTable(doc, {
+    startY: y,
+    margin: { left: MARGIN, right: MARGIN },
+    head: [["Arch", ...data.upperRow.map(r => `${r.percentile}%`)]],
+    body: [
+      ["Maxillary", ...data.upperRow.map(r => r.value.toString())],
+      ["Mandibular", ...data.lowerRow.map(r => r.value.toString())],
+    ],
+    styles: { fontSize: 8, cellPadding: 2, halign: "center" },
+    headStyles: { fillColor: BRAND.primaryColor, textColor: [255, 255, 255], fontStyle: "bold" },
+    alternateRowStyles: { fillColor: [245, 247, 250] },
+    columnStyles: { 0: { halign: "left", fontStyle: "bold" } },
+    didParseCell: (hookData) => {
+      if (hookData.section === "head" && hookData.column.index > 0) {
+        const pct = data.upperRow[hookData.column.index - 1]?.percentile;
+        if (pct === data.selectedPercentile) {
+          hookData.cell.styles.fillColor = BRAND.accentColor;
+        }
+      }
+    },
+  });
+  y = (doc as any).lastAutoTable.finalY + 8;
+
+  // Interpretation
+  if (y > 240) { doc.addPage(); y = MARGIN + 10; }
+  y = addSectionHeading(doc, "Clinical Interpretation", y);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(...BRAND.textColor);
+
+  const bothOk = data.upperResult.discrepancy >= -1 && data.lowerResult.discrepancy >= -1;
+  const severe = data.upperResult.discrepancy < -4 || data.lowerResult.discrepancy < -4;
+  const interp = bothOk
+    ? "Both arches show adequate space for eruption of permanent canines and premolars. No interceptive treatment indicated. Continue monitoring."
+    : severe
+    ? "Significant space deficiency detected. Consider serial extraction, space management, or early orthodontic intervention. Compare with Tanaka-Johnston analysis."
+    : "Mild to moderate space deficiency noted. Consider space maintenance, arch expansion, or IPR. Monitor eruption pattern closely.";
+
+  const lines = doc.splitTextToSize(`• ${interp}`, CONTENT_WIDTH - 4);
+  doc.text(lines, MARGIN + 2, y);
+
+  addFooter(doc);
+  doc.save(`Moyers_Analysis_${data.patient.id}_${new Date().toISOString().slice(0, 10)}.pdf`);
+}

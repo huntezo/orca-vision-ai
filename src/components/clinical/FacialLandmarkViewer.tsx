@@ -185,26 +185,33 @@ export function FacialLandmarkViewer({
   showLandmarks, showMeasurementLines, brightness, contrast, imageLoaded, onMeasurementsUpdate,
 }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
-  const [landmarks, setLandmarks] = useState<FacialLandmark[]>(INITIAL_LANDMARKS);
+  const { current: landmarks, pushState, undo, redo, reset: resetHistory, canUndo, canRedo, editedIds, stepLabel } = useLandmarkHistory(INITIAL_LANDMARKS);
   const [dragging, setDragging] = useState<string | null>(null);
   const [hoveredLm, setHoveredLm] = useState<string | null>(null);
-  const [editedIds, setEditedIds] = useState<Set<string>>(new Set());
+  // Transient position while dragging (not yet committed to history)
+  const [dragPos, setDragPos] = useState<{ id: string; x: number; y: number } | null>(null);
+
+  // Merge drag position into landmarks for rendering
+  const displayLandmarks = useMemo(() => {
+    if (!dragPos) return landmarks;
+    return landmarks.map(lm => lm.id === dragPos.id ? { ...lm, x: dragPos.x, y: dragPos.y } : lm);
+  }, [landmarks, dragPos]);
 
   const lmMap = useMemo(() => {
     const m: Record<string, FacialLandmark> = {};
-    landmarks.forEach(lm => { m[lm.id] = lm; });
+    displayLandmarks.forEach(lm => { m[lm.id] = lm; });
     return m;
-  }, [landmarks]);
+  }, [displayLandmarks]);
 
   // Recalculate measurements when landmarks change
   useEffect(() => {
-    if (editedIds.size === 0) return;
+    if (editedIds.size === 0 && !dragPos) return;
     const updates = DERIVATIONS.map(d => ({
       id: d.measurementId,
       value: d.compute(lmMap),
     }));
     onMeasurementsUpdate(updates);
-  }, [lmMap, editedIds, onMeasurementsUpdate]);
+  }, [lmMap, editedIds, dragPos, onMeasurementsUpdate]);
 
   const getSVGPoint = useCallback((e: React.MouseEvent | MouseEvent): { x: number; y: number } | null => {
     const svg = svgRef.current;
@@ -226,17 +233,22 @@ export function FacialLandmarkViewer({
     if (!dragging) return;
     const pt = getSVGPoint(e);
     if (!pt) return;
-    setLandmarks(prev => prev.map(lm => lm.id === dragging ? { ...lm, x: pt.x, y: pt.y } : lm));
-    setEditedIds(prev => new Set(prev).add(dragging));
+    setDragPos({ id: dragging, x: pt.x, y: pt.y });
   }, [dragging, getSVGPoint]);
 
   const handlePointerUp = useCallback(() => {
+    if (dragging && dragPos) {
+      // Commit drag to history
+      const newLandmarks = landmarks.map(lm => lm.id === dragPos.id ? { ...lm, x: dragPos.x, y: dragPos.y } : lm);
+      pushState(newLandmarks, dragging);
+    }
     setDragging(null);
-  }, []);
+    setDragPos(null);
+  }, [dragging, dragPos, landmarks, pushState]);
 
   const resetLandmarks = useCallback(() => {
-    setLandmarks(INITIAL_LANDMARKS);
-    setEditedIds(new Set());
+    resetHistory(INITIAL_LANDMARKS);
+    setDragPos(null);
     // Reset measurements to initial
     const updates = DERIVATIONS.map(d => {
       const initMap: Record<string, FacialLandmark> = {};
@@ -244,7 +256,23 @@ export function FacialLandmarkViewer({
       return { id: d.measurementId, value: d.compute(initMap) };
     });
     onMeasurementsUpdate(updates);
-  }, [onMeasurementsUpdate]);
+  }, [onMeasurementsUpdate, resetHistory]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) { redo(); } else { undo(); }
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'y') {
+        e.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [undo, redo]);
 
   return (
     <div className="relative rounded-lg bg-secondary/30 border border-border overflow-hidden" style={{ height: 500 }}>

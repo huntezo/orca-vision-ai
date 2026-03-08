@@ -136,6 +136,9 @@ export function AppSidebar() {
         {renderSection("Validation", validationNav)}
         {renderSection("Regulatory", regulatoryNav)}
         {renderSection("Administration", adminNav)}
+        {isSuperAdmin && renderSection("Platform", [
+          { title: "Super Admin", href: "/super-admin", icon: Crown, badge: "SA" },
+        ])}
       </div>
 
       {/* Collapse toggle */}

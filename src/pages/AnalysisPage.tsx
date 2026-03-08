@@ -140,7 +140,7 @@ export default function AnalysisPage() {
     a.download = `AI_Analysis_Report_${new Date().toISOString().slice(0, 10)}.txt`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("Report exported");
+    toast.success(t("report_exported"));
   };
 
   const handleSaveToPatient = () => {

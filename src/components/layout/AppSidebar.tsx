@@ -66,6 +66,7 @@ const adminNav: NavItem[] = [
 export function AppSidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
+  const { isSuperAdmin } = useSuperAdmin();
 
   const isActive = (href: string) => location.pathname === href || (href.includes("/cases/") && location.pathname.startsWith("/app/cases/"));
 

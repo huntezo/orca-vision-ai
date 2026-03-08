@@ -206,6 +206,7 @@ export function PrePostComparison({ className }: Props) {
             </div>
           </div>
       </div>
+      )}
 
       {/* Delta Table */}
       <div className="stat-card p-0 overflow-hidden">

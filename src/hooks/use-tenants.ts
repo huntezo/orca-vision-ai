@@ -221,7 +221,7 @@ export function useCreateTenantInvite() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (invite: { tenant_id: string; email: string; role: string }) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
       const { data, error } = await supabase
         .from("tenant_invites")
         .insert({ ...invite, invited_by: user?.id })

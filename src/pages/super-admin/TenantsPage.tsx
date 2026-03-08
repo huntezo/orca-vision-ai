@@ -233,11 +233,12 @@ export default function TenantsPage() {
               </CardHeader>
               <CardContent>
                 <Tabs defaultValue="plan" className="space-y-4">
-                  <TabsList className="grid grid-cols-4 h-8">
+                  <TabsList className="grid grid-cols-5 h-8">
                     <TabsTrigger value="plan" className="text-xs gap-1"><CreditCard className="h-3 w-3" /> Plan</TabsTrigger>
                     <TabsTrigger value="features" className="text-xs gap-1"><Shield className="h-3 w-3" /> Features</TabsTrigger>
                     <TabsTrigger value="limits" className="text-xs gap-1"><BarChart3 className="h-3 w-3" /> Limits</TabsTrigger>
                     <TabsTrigger value="members" className="text-xs gap-1"><Users className="h-3 w-3" /> Members</TabsTrigger>
+                    <TabsTrigger value="requests" className="text-xs gap-1"><Sparkles className="h-3 w-3" /> Requests</TabsTrigger>
                   </TabsList>
 
                   {/* Plan Tab */}

@@ -20,6 +20,8 @@ import CaseWorkspacePage from "./pages/CaseWorkspacePage";
 import { lazy, Suspense } from "react";
 const Visualization3DPage = lazy(() => import("./pages/Visualization3DPage"));
 const SimulationWorkspacePage = lazy(() => import("./pages/SimulationWorkspacePage"));
+const TreatmentAssistantPage = lazy(() => import("./pages/TreatmentAssistantPage"));
+const TreatmentAssistantAdminPage = lazy(() => import("./pages/admin/TreatmentAssistantAdminPage"));
 const SuperAdminLayout = lazy(() => import("./pages/super-admin/SuperAdminLayout"));
 const SuperAdminDashboard = lazy(() => import("./pages/super-admin/SuperAdminDashboard"));
 const TenantsPage = lazy(() => import("./pages/super-admin/TenantsPage"));

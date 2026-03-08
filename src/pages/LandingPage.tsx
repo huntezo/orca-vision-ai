@@ -2,8 +2,15 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   Stethoscope, ArrowRight, Shield, Zap, Brain, Globe, BarChart3,
-  CheckCircle, ChevronRight, Star, Building2, Users, ImageIcon
+  CheckCircle, ChevronRight, Star, Building2, Users, ImageIcon,
+  Crosshair, Layers, Wind, Box, Sparkles
 } from "lucide-react";
+
+import featureCephTracing from "@/assets/feature-ceph-tracing.jpg";
+import featureAnalysisWizard from "@/assets/feature-analysis-wizard.jpg";
+import featureSuperimposition from "@/assets/feature-superimposition.jpg";
+import feature3dSegmentation from "@/assets/feature-3d-segmentation.jpg";
+import featureAirwayAnalysis from "@/assets/feature-airway-analysis.jpg";
 
 const features = [
   { icon: Brain, title: "AI-Powered Analysis", desc: "Automated cephalometric landmark detection with 97%+ accuracy using state-of-the-art deep learning." },
@@ -12,6 +19,54 @@ const features = [
   { icon: Shield, title: "Enterprise Security", desc: "HIPAA-compliant, SOC 2 certified platform with end-to-end encryption and on-premise deployment options." },
   { icon: Globe, title: "Edge Inference", desc: "Deploy AI models on-premise or at the edge for ultra-low latency clinical workflows." },
   { icon: BarChart3, title: "Research Platform", desc: "Built-in dataset management, model training, and experiment tracking for continuous improvement." },
+];
+
+const advancedFeatures = [
+  {
+    icon: Crosshair,
+    title: "Automatic Ceph Landmark Tracing",
+    desc: "Save time and improve accuracy with automated landmark tracing. Our AI detects and places 100+ cephalometric landmarks in under 2 seconds with sub-millimeter precision.",
+    badge: "FDA Approved",
+    badgeColor: "bg-success/10 text-success border-success/20",
+    image: featureCephTracing,
+    highlights: ["100+ landmarks detected", "Sub-millimeter precision", "< 2 second processing", "FDA 510(k) cleared"],
+  },
+  {
+    icon: Sparkles,
+    title: "Hundreds of Analyses with Analysis Wizard",
+    desc: "Perform a wide range of orthodontic and cephalometric analyses using our intuitive wizard. From Steiner to Ricketts, Jarabak to McNamara — all in one platform.",
+    badge: "200+ Analyses",
+    badgeColor: "bg-primary/10 text-primary border-primary/20",
+    image: featureAnalysisWizard,
+    highlights: ["Steiner, Ricketts, Downs", "Jarabak, McNamara, Wits", "Custom analysis builder", "Comparative normative data"],
+  },
+  {
+    icon: Layers,
+    title: "Superimposition & AI Profile Overlay",
+    desc: "Visualize treatment progress with powerful superimposition tools. AI-generated soft tissue profile predictions help patients understand expected outcomes.",
+    badge: "AI-Powered",
+    badgeColor: "bg-chart-5/10 text-chart-5 border-chart-5/20",
+    image: featureSuperimposition,
+    highlights: ["Before/after overlay", "Soft tissue prediction", "Growth tracking", "Treatment visualization"],
+  },
+  {
+    icon: Box,
+    title: "3D Segmentation of CBCT Images",
+    desc: "Gain detailed insights with advanced 3D segmentation. Automatically isolate mandible, maxilla, teeth, and airways from CBCT volumes for precise surgical planning.",
+    badge: "3D Imaging",
+    badgeColor: "bg-warning/10 text-warning border-warning/20",
+    image: feature3dSegmentation,
+    highlights: ["Automatic bone segmentation", "Tooth isolation", "Surgical planning", "STL export for printing"],
+  },
+  {
+    icon: Wind,
+    title: "Air Volume Analysis",
+    desc: "Evaluate airway restrictions with volumetric analysis. Identify narrowing, calculate cross-sectional areas, and assess obstructive patterns for comprehensive patient assessments.",
+    badge: "Airway",
+    badgeColor: "bg-accent/10 text-accent-foreground border-accent/20",
+    image: featureAirwayAnalysis,
+    highlights: ["Volumetric measurements", "Cross-sectional analysis", "Restriction detection", "Sleep apnea screening"],
+  },
 ];
 
 const stats = [

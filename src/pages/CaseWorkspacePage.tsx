@@ -338,15 +338,24 @@ export default function CaseWorkspacePage() {
               <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">Frontal</span>
             </div>
             <div className="relative rounded-lg bg-secondary/30 border border-border overflow-hidden flex items-center justify-center" style={{ height: 500 }}>
-              <div className="text-center p-8">
-                <Upload className="h-10 w-10 mx-auto text-muted-foreground/30 mb-3" />
-                <p className="text-sm font-medium text-muted-foreground mb-1">Upload frontal cephalogram</p>
-                <p className="text-xs text-muted-foreground mb-4">PA analysis requires a frontal (posteroanterior) cephalometric radiograph</p>
-                <label className="cursor-pointer rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground">
-                  Upload PA Image
-                  <input type="file" className="hidden" accept="image/*,.dcm" />
-                </label>
-              </div>
+              {paImg ? (
+                <div className="relative w-full h-full">
+                  <img src={paImg} alt="PA Cephalogram" className="w-full h-full object-contain" />
+                  <button onClick={() => setPaImg(null)} className="absolute top-2 right-2 rounded-full bg-card/80 backdrop-blur p-1.5 text-muted-foreground hover:text-destructive transition-colors">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ) : (
+                <div className="text-center p-8">
+                  <Upload className="h-10 w-10 mx-auto text-muted-foreground/30 mb-3" />
+                  <p className="text-sm font-medium text-muted-foreground mb-1">Upload frontal cephalogram</p>
+                  <p className="text-xs text-muted-foreground mb-4">PA analysis requires a frontal (posteroanterior) cephalometric radiograph</p>
+                  <label className="cursor-pointer rounded-lg medical-gradient px-4 py-2 text-sm font-semibold text-primary-foreground">
+                    Upload PA Image
+                    <input type="file" className="hidden" accept="image/*,.dcm" onChange={handleImageUpload(setPaImg, "PA image")} />
+                  </label>
+                </div>
+              )}
             </div>
           </div>
         )}

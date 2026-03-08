@@ -6,7 +6,7 @@ import {
   Activity, Database, Server, FileText,
   Stethoscope, UserCog, BarChart3, Cpu, FolderOpen, Map,
   ClipboardCheck, Target, AlertTriangle, GitBranch, Eye, FileCheck, Box,
-  Crown, Lock
+  Crown, Lock, Sparkles
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSuperAdmin } from "@/hooks/use-super-admin";

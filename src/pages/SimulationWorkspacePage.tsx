@@ -17,7 +17,8 @@ import { ScenarioManager, type Scenario } from "@/components/simulation/Scenario
 import { TimelineSlider } from "@/components/simulation/TimelineSlider";
 import { SimulationToolbar } from "@/components/simulation/SimulationToolbar";
 import { DiagnosisSummaryPanel } from "@/components/simulation/DiagnosisSummaryPanel";
-import { DEFAULT_BASELINE } from "@/lib/ceph-simulation-engine";
+import { BaselineEditor } from "@/components/simulation/BaselineEditor";
+import { DEFAULT_BASELINE, type CephBaseline } from "@/lib/ceph-simulation-engine";
 
 const DEFAULT_STRUCTURES: StructureConfig[] = [
   { id: "cranial-base", label: "Cranial Base", visible: true, opacity: 0.6, color: "#d4c4a8" },

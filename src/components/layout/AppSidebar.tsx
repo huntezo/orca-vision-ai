@@ -5,7 +5,7 @@ import {
   Settings, Shield, ChevronLeft, ChevronRight,
   Activity, Database, Server, FileText,
   Stethoscope, UserCog, BarChart3, Cpu, FolderOpen, Map,
-  ClipboardCheck, Target, AlertTriangle, GitBranch, Eye, FileCheck
+  ClipboardCheck, Target, AlertTriangle, GitBranch, Eye, FileCheck, Box
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +24,8 @@ const doctorNav: NavItem[] = [
   { title: "AI Analysis", href: "/app/analysis", icon: Brain },
   { title: "Reports", href: "/app/reports", icon: FileText },
   { title: "3D Visualization", href: "/app/3d", icon: Cpu },
-  { title: "Case Workspace", href: "/app/cases/CASE-1001", icon: FolderOpen, badge: "New" },
+  { title: "3D Simulation", href: "/app/cases/CASE-1001/simulation-3d", icon: Box, badge: "New" },
+  { title: "Case Workspace", href: "/app/cases/CASE-1001", icon: FolderOpen },
 ];
 
 const researchNav: NavItem[] = [
@@ -56,6 +57,7 @@ const adminNav: NavItem[] = [
   { title: "AI Mapping", href: "/admin/ai-mapping", icon: Map },
   { title: "Analytics", href: "/admin/analytics", icon: BarChart3 },
   { title: "Edge Nodes", href: "/admin/edge-nodes", icon: Cpu },
+  { title: "Simulation", href: "/admin/simulation-settings", icon: Box },
   { title: "System", href: "/admin/system", icon: Settings },
 ];
 

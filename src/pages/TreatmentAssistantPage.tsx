@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import { SAMPLE_CASES } from "@/lib/case-data";
-import { generateSampleMeasurements, computeMeasurements, generateDiagnosis, generateTreatmentSuggestions } from "@/lib/ceph-engine";
+import { generateSampleMeasurements, buildMeasurementResults, generateDiagnosis, generateTreatmentSuggestions } from "@/lib/ceph-engine";
 import { generateRuleBasedPlans, STRATEGY_CATEGORIES, generatePatientSummary, type GeneratedPlan, type TreatmentWarning, type ExtractionComparison } from "@/lib/treatment-engine";
 import { useTreatmentPlans, useGenerateTreatmentPlans, useApproveTreatmentPlan, useUpdateTreatmentPlan, useSaveTemplate, useTrackTreatmentEvent } from "@/hooks/use-treatment-plans";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";

@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 export type Language = "en" | "ar";
 
@@ -515,25 +516,63 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>(() => {
+  const [language, setLanguageState] = useState<Language>(() => {
     return (localStorage.getItem("app_lang") as Language) || "en";
   });
+  const [userId, setUserId] = useState<string | null>(null);
+  const isInitialLoad = useRef(true);
 
   const isRTL = language === "ar";
 
+  // Listen for auth state and load language from profile
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      const uid = session?.user?.id ?? null;
+      setUserId(uid);
+
+      if (uid && isInitialLoad.current) {
+        const { data } = await supabase
+          .from("profiles")
+          .select("language")
+          .eq("user_id", uid)
+          .single();
+        
+        if (data?.language && (data.language === "en" || data.language === "ar")) {
+          setLanguageState(data.language as Language);
+        }
+        isInitialLoad.current = false;
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  // Sync language to localStorage and document
   useEffect(() => {
     localStorage.setItem("app_lang", language);
     document.documentElement.dir = isRTL ? "rtl" : "ltr";
     document.documentElement.lang = language;
   }, [language, isRTL]);
 
+  // Persist language to database when it changes (after initial load)
+  const setLanguage = useCallback(async (lang: Language) => {
+    setLanguageState(lang);
+    
+    if (userId) {
+      await supabase
+        .from("profiles")
+        .update({ language: lang })
+        .eq("user_id", userId);
+    }
+  }, [userId]);
+
   const t = useCallback((key: string): string => {
     return translations[key]?.[language] || translations[key]?.en || key;
   }, [language]);
 
   const toggleLanguage = useCallback(() => {
-    setLanguage(prev => prev === "en" ? "ar" : "en");
-  }, []);
+    setLanguage(language === "en" ? "ar" : "en");
+  }, [language, setLanguage]);
 
   return (
     <LanguageContext.Provider value={{ language, isRTL, t, toggleLanguage, setLanguage }}>

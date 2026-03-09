@@ -530,7 +530,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       const uid = session?.user?.id ?? null;
       setUserId(uid);
 
-      if (uid && isInitialLoad.current) {
+      // Reset on logout so next login reloads from profile
+      if (!uid) {
+        isInitialLoad.current = true;
+        return;
+      }
+
+      if (isInitialLoad.current) {
         const { data } = await supabase
           .from("profiles")
           .select("language")

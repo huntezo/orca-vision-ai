@@ -12,6 +12,19 @@ dist
 dist-ssr
 *.local
 
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local medical images and datasets
+*.dcm
+*.dicom
+data/
+datasets/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
